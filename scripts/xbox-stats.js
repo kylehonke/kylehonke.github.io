@@ -2,8 +2,11 @@
 // A native 360 title may be playable on One, but its legacy activity is a separate feed.
 const FEED_SIZE = 1000;
 const DISPLAY_LIMIT = 5;
-const number = value => (typeof value === 'number' || (typeof value === 'string' && value.trim()))
-    && Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : null;
+function number(value) {
+    if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
 
 function imageUrl(value) {
     if (typeof value !== 'string') return null;
@@ -34,13 +37,17 @@ async function read(path) {
 function cachedSnapshot(previous) {
     if (!previous) return null;
     const { gamertag, gamerscore, gamerPictureUrl, lastFetchedAt, fromCache, mostPlayed, recentGames, recentUnlocks } = previous;
-    const snapshot = { gamertag, gamerscore, gamerPictureUrl, lastFetchedAt, fromCache };
+    const snapshot = { gamertag, gamerscore: number(gamerscore),
+        gamerPictureUrl: imageUrl(gamerPictureUrl ?? previous.profilePicture ?? previous.avatar), lastFetchedAt, fromCache };
     if (Array.isArray(mostPlayed)) snapshot.mostPlayed = mostPlayed;
-    else if (Array.isArray(recentGames)) snapshot.recentGames = recentGames.map(game => {
-        if (typeof game === 'string') return { title: game };
-        const { title, titleId, lastPlayed, imageUrl, playtimeHours, playtimeMinutes } = game;
-        return { title, titleId, lastPlayed, imageUrl, playtimeHours, playtimeMinutes };
-    });
+    else if (Array.isArray(recentGames)) {
+        snapshot.recentGames = recentGames.filter(Boolean).map(game => {
+            if (typeof game === 'string') return { title: game };
+            return { title: game.title ?? game.name ?? game.titleName, titleId: game.titleId ?? game.id,
+                lastPlayed: timestamp(game.lastPlayed ?? game.lastTimePlayed), imageUrl: imageUrl(game.imageUrl ?? game.displayImage),
+                playtimeHours: game.playtimeHours, playtimeMinutes: number(game.playtimeMinutes ?? game.minutesPlayed) };
+        }).filter(game => game.title).slice(0, DISPLAY_LIMIT);
+    }
     if (Array.isArray(recentUnlocks)) snapshot.recentUnlocks = recentUnlocks;
     return snapshot;
 }
@@ -58,7 +65,9 @@ async function readAchievements(id, request) {
         for (const achievement of page.achievements) {
             if (!Array.isArray(achievement?.platforms) || !Array.isArray(achievement.titleAssociations)) throw Error('Invalid achievement');
             if (!achievement.platforms.includes('XboxOne')) continue;
-            if (achievement.id == null || !achievement.titleAssociations.length) throw Error('Missing achievement identity');
+            if (achievement.id == null || !achievement.titleAssociations.length || !achievement.progressState) {
+                throw Error('Incomplete Xbox One achievement');
+            }
             for (const title of achievement.titleAssociations) {
                 const titleId = String(title.id);
                 if (!/^\d+$/.test(titleId) || !title.name) throw Error('Invalid title association');
@@ -97,7 +106,10 @@ async function minutesPlayed(id, request) {
     for (const group of data.statlistscollection) {
         if (!Array.isArray(group?.stats)) throw Error('Invalid playtime group');
         const stat = group.stats.find(stat => stat.name === 'MinutesPlayed');
-        if (stat) return number(stat.value);
+        if (stat?.value == null || stat.value === '') continue;
+        const minutes = number(stat.value);
+        if (minutes === null) throw Error('Invalid playtime value');
+        return minutes;
     }
     return null;
 }
@@ -145,7 +157,7 @@ async function rankGames(games, previous, history, request) {
 async function readProfile(expectedId, gamertag, request) {
     if (expectedId && gamertag) {
         const search = await request('/v2/search/' + encodeURIComponent(gamertag)).catch(() => null);
-        const user = search?.people?.find(person => String(person.xuid) === String(expectedId));
+        const user = Array.isArray(search?.people) && search.people.find(person => String(person?.xuid) === String(expectedId));
         if (user) return { user };
     }
     const account = await request('/v2/account').catch(() => null);
@@ -158,7 +170,8 @@ export async function fetchXboxStats(previous = null, request = read) {
     const result = { ...cached };
     const tag = process.env.XBOX_GAMERTAG || cached?.gamertag || 'grooovyKyle';
     const { user, account } = await readProfile(process.env.XBOX_XUID, tag, request);
-    const setting = (...ids) => ids.map(id => user?.settings?.find(s => s.id === id)?.value).find(Boolean);
+    const settings = Array.isArray(user?.settings) ? user.settings : [];
+    const setting = (...ids) => ids.map(id => settings.find(s => s?.id === id)?.value).find(Boolean);
     const gamertag = setting('Gamertag', 'ModernGamertag') ?? user?.gamertag ?? account?.gamertag;
     const score = number(setting('Gamerscore', 'GamerScore') ?? user?.gamerScore ?? account?.gamerscore);
     const avatar = imageUrl(setting('GameDisplayPicRaw', 'PublicGamerpic', 'GameDisplayPic') ?? user?.displayPicRaw ?? account?.profilePicture);

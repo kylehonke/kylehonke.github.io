@@ -231,3 +231,15 @@ test('refreshes the profile from the exact Xbox account when search returns mult
     expect(stats.xbox).toMatchObject({ gamertag: 'grooovyKyle', gamerscore: 401, gamerPictureUrl: 'https://images.example.test/profile.png' });
     expect(stats.xbox).not.toHaveProperty('xuid');
 });
+
+test('unrecognized profile and activity payloads preserve a legacy snapshot', async () => {
+    const { stats } = await runStats({ xbox: true,
+        previous: { xbox: { gamertag: 'Saved', gamerscore: 100, avatar: 'https://images.example.test/old',
+            recentGames: [null, { name: 'Older title', id: '11' }, 'Second title'] } }, replies: {
+            '/v2/search/Saved': { body: { people: {} } },
+            '/v2/account': { body: { profileUsers: [{ settings: {} }] } }, [xboxFeed]: { body: {} },
+        } });
+    expect(stats.xbox).toMatchObject({ gamertag: 'Saved', gamerscore: 100, gamerPictureUrl: 'https://images.example.test/old',
+        recentGames: [{ title: 'Older title', titleId: '11', playtimeMinutes: null }, { title: 'Second title' }], fromCache: true });
+    expect(stats.xbox).not.toHaveProperty('mostPlayed');
+});
