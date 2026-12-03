@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Clock, ExternalLink } from 'lucide-react';
 import PageIntro from '../../components/PageIntro';
 import MediaTile from '../../components/MediaTile';
@@ -167,7 +167,7 @@ const Gaming = () => {
 
             <div className="media-grid media-grid--clips">
                 {MEDIA.map(n => (
-                    <MediaTile key={n} type="video" src={`/assets/gaming/clips/clip-${n}.mp4`} fallback="clip missing" className="media-tile--clip" />
+                    <MediaTile key={n} type="video" src={`/assets/gaming/clips/clip-${n}.mp4`} fallback="Coming Soon!" className="media-tile--clip" />
                 ))}
             </div>
 
