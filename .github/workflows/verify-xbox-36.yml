@@ -1,0 +1,59 @@
+name: Verify Xbox provider coverage for issue 36
+on:
+  push:
+    branches: [codex/issue-36-xbox-activity]
+    paths: ['.github/workflows/verify-xbox-36.yml']
+permissions: {}
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      report: ${{ steps.coverage.outputs.report }}
+    steps:
+      - id: coverage
+        name: Read title and achievement coverage
+        env:
+          OPENXBL_KEY: ${{ secrets.XBOX_API_KEY }}
+          PLAYER_ID: ${{ secrets.XBOX_XUID }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync } from 'node:fs';
+          const summary = [];
+          async function get(label, path) {
+            const response = await fetch('https://api.xbl.io' + path, {
+              headers: { 'X-Authorization': process.env.OPENXBL_KEY }, redirect: 'error', signal: AbortSignal.timeout(15000)
+            });
+            let payload = await response.json().catch(() => null);
+            const code = Number(payload?.code ?? response.status);
+            let body = payload?.content ?? payload;
+            if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
+            summary.push(label + ' ' + code);
+            return code === 200 ? body : null;
+          }
+          const account = await get('profile', '/v2/account');
+          const id = process.env.PLAYER_ID || account?.profileUsers?.[0]?.id || account?.xuid;
+          const history = await get('titles', '/v2/titles');
+          const titles = history?.titles ?? (Array.isArray(history) ? history : []);
+          summary.push(titles.length + ' title rows');
+          for (const platform of ['Xbox360','XboxOne']) {
+            const games = titles.filter(t => t.devices?.includes(platform));
+            summary.push(platform + ' ' + games.length);
+          }
+          if (id && /^\d+$/.test(id)) {
+            const alternate = await get('history', '/v2/player/titleHistory/' + id);
+            summary.push((alternate?.titles?.length ?? 0) + ' history rows');
+            const unlocked = await get('achievements', '/v3/achievements/player/' + id + '?maxItems=200');
+            summary.push((unlocked?.achievements?.length ?? 0) + ' achievement rows');
+          }
+          const report = summary.join(', ');
+          appendFileSync(process.env.GITHUB_OUTPUT,'report='+report+'\n');
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,report+'\n');
+          JS
+  coverage:
+    needs: sample
+    name: ${{ needs.sample.outputs.report }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'Read-only provider check completed.'
