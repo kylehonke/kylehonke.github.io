@@ -68,9 +68,102 @@
     "gamertag": "grooovyKyle",
     "gamerscore": 33614,
     "gamerPictureUrl": "https://images-eds-ssl.xboxlive.com/image?url=wHwbXKif8cus8csoZ03RW_ES.ojiJijNBGRVUbTnZKvlHqqbdJfZWiFtiClZ7rrQjjuuYohkY47xC6xY_khj_OihSKAG0gHTcu.NaVyAbapFdweePsDhfMkHEkOM0vOtNbnwnZjOPhgkiGQRIiBi5a06VZkFM5b3DkXT1PlIN6OCqbtLSjBB2mjsaD4RP3uF&format=png",
-    "recentGames": [],
+    "lastFetchedAt": "2026-12-03T14:04:28.827Z",
     "fromCache": false,
-    "lastFetchedAt": "2026-12-02T20:56:30.148Z"
+    "mostPlayed": [
+      {
+        "titleId": "1828326430",
+        "title": "Minecraft",
+        "playtimeMinutes": 117561,
+        "lastPlayed": null,
+        "unlocked": 75,
+        "total": 133,
+        "imageUrl": "https://store-images.s-microsoft.com/image/apps.46509.13850085746326678.06e2dc5c-7997-46e9-a8e6-0e48b57cb13b.86bf6099-e11f-428b-a60a-1947131b7c26",
+        "coverUrl": "https://store-images.s-microsoft.com/image/apps.53095.13850085746326678.06e2dc5c-7997-46e9-a8e6-0e48b57cb13b.419e3c9d-9dd3-4a28-a9f3-a12350215871"
+      },
+      {
+        "titleId": "1144039928",
+        "title": "Halo: The Master Chief Collection",
+        "playtimeMinutes": 35051,
+        "lastPlayed": null,
+        "unlocked": 303,
+        "total": 700,
+        "imageUrl": "https://store-images.s-microsoft.com/image/apps.16930.14011015795942652.ca67db1b-d21e-47e9-bbb4-5ece2ce3f774.e33e990e-199c-48b3-bc60-b10b50a49cf1",
+        "coverUrl": "https://store-images.s-microsoft.com/image/apps.15328.14011015795942652.ca67db1b-d21e-47e9-bbb4-5ece2ce3f774.516eb47c-697b-46db-8ba6-f44da2e5592d"
+      },
+      {
+        "titleId": "252034287",
+        "title": "The Elder Scrolls V: Skyrim Special Edition",
+        "playtimeMinutes": 30986,
+        "lastPlayed": null,
+        "unlocked": 52,
+        "total": 75,
+        "imageUrl": "https://store-images.s-microsoft.com/image/apps.4794.68326442227858632.03782b23-7f26-4a8e-ba87-177bdf2c3c90.b156af1e-9796-48af-8d11-3461727280ea",
+        "coverUrl": "https://store-images.s-microsoft.com/image/apps.64810.68326442227858632.03782b23-7f26-4a8e-ba87-177bdf2c3c90.fdefe49f-270c-44e5-b660-6d7764b37f0f"
+      },
+      {
+        "titleId": "926771636",
+        "title": "Tom Clancy's Rainbow Six Siege",
+        "playtimeMinutes": 20881,
+        "lastPlayed": null,
+        "unlocked": 38,
+        "total": 48,
+        "imageUrl": "https://store-images.s-microsoft.com/image/apps.48586.65170969132831011.a13a22f3-5325-489a-9982-552262e2f09b.dd7696e9-b093-40a5-a469-189d1d098444",
+        "coverUrl": "https://store-images.s-microsoft.com/image/apps.29593.65170969132831011.a13a22f3-5325-489a-9982-552262e2f09b.5f13bce4-c8b9-4b07-abba-2b72a2037ee0"
+      },
+      {
+        "titleId": "1256782258",
+        "title": "Fallout 4",
+        "playtimeMinutes": 18658,
+        "lastPlayed": null,
+        "unlocked": 48,
+        "total": 84,
+        "imageUrl": "https://store-images.s-microsoft.com/image/apps.39982.66091604408099736.7f81588d-a4e2-49c1-b49d-b774ce2d8edb.bad9ecbd-69b6-42d5-8449-071c2137bc81",
+        "coverUrl": "https://store-images.s-microsoft.com/image/apps.50286.66091604408099736.4cc75ea1-c6a0-40ec-b7f9-7fdb8da581b2.124090f5-4333-4929-af8b-62b4331439d4"
+      }
+    ],
+    "recentUnlocks": [
+      {
+        "key": "252034287:a6df0100-f881-4f82-8997-24630f05bcef:32",
+        "title": "Wanted",
+        "game": "The Elder Scrolls V: Skyrim Special Edition",
+        "points": 10,
+        "unlockedAt": "2026-12-02T06:27:42.618Z",
+        "badgeUrl": "https://images-eds-ssl.xboxlive.com/image?url=27S1DHqE.cHkmFg4nspsdwJawyCtrU1SEc7wAdcKrPmu76lxjVYvWRmna9VN5kndz7k2myefpcB9zqIzX7am1IO0Yp_MZf1LGgNGm9lPBIfYTRW0sdUbkZ9F1P1Ibs05MY1._EfdEm8Y.NQlerTxKUFlup6w15Fc_v3rm4aoNnA-"
+      },
+      {
+        "key": "1828326430:00000000-0000-0000-0000-00006cfa0c1e:189",
+        "title": "Total Beelocation",
+        "game": "Minecraft",
+        "points": 30,
+        "unlockedAt": "2026-10-04T03:11:16.857Z",
+        "badgeUrl": "https://images-eds-ssl.xboxlive.com/image?url=27S1DHqE.cHkmFg4nspsdwDvJCM_uolocxCX9OYkmGAt6qajJckMQ_MgUb_c1XjNmWYCl8CBQ4jXHiSy8oyKjqieC2VQfdfJtrAEubcDu.9n5zLczQz9vzmFuBEl2U76SLESUydocBSnIsXhnYI65w--"
+      },
+      {
+        "key": "530462567:644d0100-530a-4159-848f-1c8b1f9e3767:39",
+        "title": "I'm Not Kissing That",
+        "game": "The Witcher 3: Wild Hunt – Complete Edition",
+        "points": 35,
+        "unlockedAt": "2026-09-23T22:31:46.520Z",
+        "badgeUrl": "https://images-eds-ssl.xboxlive.com/image?url=27S1DHqE.cHkmFg4nspsd3.1qbNMwFTHBRUDAR_dZNylQC4Lb1vu8CueR__kYGnG3Yfk5.9C_YX_tXXCgJcnw7E7rY.6X5EX6iWWDv4tAfHaxdfA6.wdAIZaXfVWT4.oKujWvvU7q13ksYvwtvjNTNz_SKg1B8I22GV_BmsNdNg-"
+      },
+      {
+        "key": "530462567:644d0100-530a-4159-848f-1c8b1f9e3767:49",
+        "title": "Munchkin",
+        "game": "The Witcher 3: Wild Hunt – Complete Edition",
+        "points": 65,
+        "unlockedAt": "2026-09-17T01:59:27.661Z",
+        "badgeUrl": "https://images-eds-ssl.xboxlive.com/image?url=27S1DHqE.cHkmFg4nspsd94LH5Goara.s6ynuIbzZ65BevXIFjZn.1ffH_j_zOgIkB.PJ8m.mbscEP9KvnKTV41M3SnfqG.A4XunQ4DNnE3BhQANhOTPYE6x6DMPfkRKvM2xZDLBfZnEpqXMSWjZ.c9uvaPEtW0UJkR5otcv_rI-"
+      },
+      {
+        "key": "530462567:644d0100-530a-4159-848f-1c8b1f9e3767:30",
+        "title": "Full Crew",
+        "game": "The Witcher 3: Wild Hunt – Complete Edition",
+        "points": 15,
+        "unlockedAt": "2026-09-06T03:57:16.048Z",
+        "badgeUrl": "https://images-eds-ssl.xboxlive.com/image?url=27S1DHqE.cHkmFg4nspsd6et1JktiW1tmvdfNd3gCQ5BN.99SeKZm4L9_yakZaN3Gwn3d4i9W42J_y1THQSgQL29M_L24BjsA41ShVfWBecUOh_Ph69PVRwuEBMPaoDrBiWsNiWN2RO_LKukTNCYSUwDjFp97YzvvtANndi.YAw-"
+      }
+    ]
   },
   "retro": {
     "user": "stormkittyflvcko",
@@ -125,5 +218,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-02T20:56:30.148Z"
+  "lastUpdated": "2026-12-03T14:04:28.827Z"
 }
