@@ -32,21 +32,34 @@ jobs:
             summary.push(label + ' ' + code);
             return code === 200 ? body : null;
           }
-          const account = await get('profile', '/v2/account');
-          const id = process.env.PLAYER_ID || account?.profileUsers?.[0]?.id || account?.xuid;
-          const history = await get('titles', '/v2/titles');
-          const titles = history?.titles ?? (Array.isArray(history) ? history : []);
-          summary.push(titles.length + ' title rows');
-          for (const platform of ['Xbox360','XboxOne']) {
-            const games = titles.filter(t => t.devices?.includes(platform));
-            summary.push(platform + ' ' + games.length);
+          const id = process.env.PLAYER_ID;
+          if (!/^\d+$/.test(id)) throw Error('Account configuration unavailable');
+          let titles = [];
+          for (const [tag,path] of [['titles-id','/v2/titles/'+id],['v2-player','/v2/achievements/player/'+id],['v2-self','/v2/achievements']]) {
+            const d = await get(tag, path);
+            const rows = d?.titles || (Array.isArray(d) ? d : []);
+            if (rows.length && !titles.length) titles=rows;
+            summary.push(tag+' rows '+rows.length);
           }
-          if (id && /^\d+$/.test(id)) {
-            const alternate = await get('history', '/v2/player/titleHistory/' + id);
-            summary.push((alternate?.titles?.length ?? 0) + ' history rows');
-            const unlocked = await get('achievements', '/v3/achievements/player/' + id + '?maxItems=200');
-            summary.push((unlocked?.achievements?.length ?? 0) + ' achievement rows');
+          const achievements = await get('v3', '/v3/achievements/player/'+id+'?maxItems=200');
+          const arts = achievements?.achievements || [];
+          const game = titles[0];
+          if (game) summary.push('fields '+Object.keys(game).filter(k=>['titleId','name','titleHistory','achievement','stats','displayImage','totalAchievements','currentAchievements','platform','devices','lastUnlock','lastTimePlayed','lastPlayed','titleName'].includes(k)).join('/'));
+          for (const plat of ['Xbox360','XboxOne']) {
+            const matching = titles.filter(t=>JSON.stringify(t.devices || t.platform || '').toLowerCase().includes(plat.toLowerCase()));
+            const items = arts.filter(a=>JSON.stringify(a.platforms || a.platform || '').toLowerCase().includes(plat.toLowerCase()));
+            const title = matching[0]?.titleId || items[0]?.titleAssociations?.[0]?.id;
+            summary.push(plat+' titles '+matching.length+' achievements '+items.length);
+            if (!title) continue;
+            const stat = await get(plat+' stats','/v2/achievements/stats/'+title);
+            const st = stat?.statlistscollection?.flatMap(x=>x.stats||[]) || [];
+            summary.push('minutes '+st.some(x=>x.name==='MinutesPlayed'&&x.value!=null));
+            if (plat==='Xbox360') {
+              const old = await get('legacy','/v2/achievements/x360/'+id+'/title/'+title);
+              summary.push('legacy rows '+(old?.achievements?.length??0));
+            }
           }
+          
           const report = summary.join(', ');
           appendFileSync(process.env.GITHUB_OUTPUT,'report='+report+'\n');
           appendFileSync(process.env.GITHUB_STEP_SUMMARY,report+'\n');
