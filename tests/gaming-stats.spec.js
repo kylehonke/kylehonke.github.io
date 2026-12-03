@@ -220,3 +220,14 @@ test('a confirmed empty feed clears stale lists and retires legacy recent games'
     expect(stats.xbox).toMatchObject({ mostPlayed: [], recentUnlocks: [], fromCache: false });
     expect(stats.xbox).not.toHaveProperty('recentGames');
 });
+
+test('refreshes the profile from the exact Xbox account when search returns multiple people', async () => {
+    const { stats } = await runStats({ xbox: true, replies: {
+        '/v2/search/grooovyKyle': { body: { people: [
+            { xuid: '999', gamertag: 'Similar tag', gamerScore: '900' },
+            { xuid: '123', gamertag: 'grooovyKyle', gamerScore: '401', displayPicRaw: 'https://images.example.test/profile.png' },
+        ] } }, [xboxFeed]: feedPage([]),
+    } });
+    expect(stats.xbox).toMatchObject({ gamertag: 'grooovyKyle', gamerscore: 401, gamerPictureUrl: 'https://images.example.test/profile.png' });
+    expect(stats.xbox).not.toHaveProperty('xuid');
+});

@@ -12,17 +12,24 @@ const ExpandableGameRow = ({ game, hours, date, expanded, onOpen, onClose }) => 
     const { title, imageUrl, coverUrl, unlocked, total } = game;
     const hasCounts = Number.isFinite(unlocked) && total > 0 && unlocked <= total;
     const ratio = hasCounts ? `${unlocked}/${total}` : null;
-    function enter(event) {
-        if (event.pointerType === 'touch' || event.buttons) return;
+    function cancelPreview() {
         clearTimeout(timer.current);
-        timer.current = setTimeout(onOpen, HOVER_DELAY_MS);
+        timer.current = null;
+    }
+    // Listen for motion so resizing a row beneath a stationary cursor cannot select its neighbor.
+    function preview(event) {
+        if (expanded || timer.current || event.pointerType === 'touch' || event.buttons) return;
+        timer.current = setTimeout(() => {
+            timer.current = null;
+            onOpen();
+        }, HOVER_DELAY_MS);
     }
     return (
-        <li className={`expandable-game${expanded ? ' is-open' : ''}`} onPointerEnter={enter} onPointerLeave={() => clearTimeout(timer.current)}>
+        <li className={`expandable-game${expanded ? ' is-open' : ''}`} onPointerMove={preview} onPointerLeave={cancelPreview}>
             <button className="game-trigger" type="button" aria-label={`${title} game details`} aria-controls={detailId} aria-expanded={expanded}
-                onPointerDown={event => { pointer.current = event.pointerType; clearTimeout(timer.current); }}
+                onPointerDown={event => { pointer.current = event.pointerType; cancelPreview(); }}
                 onFocus={() => { if (!pointer.current) onOpen(); }} onBlur={() => { pointer.current = null; onClose(); }}
-                onClick={() => { clearTimeout(timer.current); if (expanded) onClose(); else onOpen(); }}
+                onClick={() => { cancelPreview(); if (expanded) onClose(); else onOpen(); }}
                 onKeyDown={event => { if (event.key === 'Escape') onClose(); }} />
             <div className="game-compact" aria-hidden={expanded}>
                 <FallbackImage sources={[imageUrl, coverUrl]} className="game-tile" placeholderClass="game-art-placeholder" />

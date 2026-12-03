@@ -140,12 +140,24 @@ async function rankGames(games, previous, history, request) {
     return top;
 }
 
+// Public People search still returns the score and gamerpic when /account is
+// unavailable. Match the configured account ID before accepting a search result.
+async function readProfile(expectedId, gamertag, request) {
+    if (expectedId && gamertag) {
+        const search = await request('/v2/search/' + encodeURIComponent(gamertag)).catch(() => null);
+        const user = search?.people?.find(person => String(person.xuid) === String(expectedId));
+        if (user) return { user };
+    }
+    const account = await request('/v2/account').catch(() => null);
+    return { user: account?.profileUsers?.[0] ?? account?.people?.[0], account };
+}
+
 export async function fetchXboxStats(previous = null, request = read) {
     const cached = cachedSnapshot(previous);
     if (!process.env.XBOX_API_KEY) return cached;
     const result = { ...cached };
-    const account = await request('/v2/account').catch(() => null);
-    const user = account?.profileUsers?.[0] ?? account?.people?.[0];
+    const tag = process.env.XBOX_GAMERTAG || cached?.gamertag || 'grooovyKyle';
+    const { user, account } = await readProfile(process.env.XBOX_XUID, tag, request);
     const setting = (...ids) => ids.map(id => user?.settings?.find(s => s.id === id)?.value).find(Boolean);
     const gamertag = setting('Gamertag', 'ModernGamertag') ?? user?.gamertag ?? account?.gamertag;
     const score = number(setting('Gamerscore', 'GamerScore') ?? user?.gamerScore ?? account?.gamerscore);
@@ -153,7 +165,7 @@ export async function fetchXboxStats(previous = null, request = read) {
     if (gamertag) result.gamertag = gamertag;
     if (score !== null) result.gamerscore = score;
     if (avatar) result.gamerPictureUrl = avatar;
-    const id = process.env.XBOX_XUID || user?.id || account?.xuid || previous?.xuid;
+    const id = process.env.XBOX_XUID || user?.id || user?.xuid || account?.xuid || previous?.xuid;
     let fresh = Boolean(gamertag || score !== null || avatar);
     let activityCached = true;
     try {
