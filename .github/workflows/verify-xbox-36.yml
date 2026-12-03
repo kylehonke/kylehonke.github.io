@@ -34,32 +34,35 @@ jobs:
           }
           const id = process.env.PLAYER_ID;
           if (!/^\d+$/.test(id)) throw Error('Account configuration unavailable');
-          let titles = [];
-          for (const [tag,path] of [['titles-id','/v2/titles/'+id],['v2-player','/v2/achievements/player/'+id],['v2-self','/v2/achievements']]) {
-            const d = await get(tag, path);
-            const rows = d?.titles || (Array.isArray(d) ? d : []);
-            if (rows.length && !titles.length) titles=rows;
-            summary.push(tag+' rows '+rows.length);
-          }
-          const achievements = await get('v3', '/v3/achievements/player/'+id+'?maxItems=200');
-          const arts = achievements?.achievements || [];
-          const game = titles[0];
-          if (game) summary.push('fields '+Object.keys(game).filter(k=>['titleId','name','titleHistory','achievement','stats','displayImage','totalAchievements','currentAchievements','platform','devices','lastUnlock','lastTimePlayed','lastPlayed','titleName'].includes(k)).join('/'));
-          for (const plat of ['Xbox360','XboxOne']) {
-            const matching = titles.filter(t=>JSON.stringify(t.devices || t.platform || '').toLowerCase().includes(plat.toLowerCase()));
-            const items = arts.filter(a=>JSON.stringify(a.platforms || a.platform || '').toLowerCase().includes(plat.toLowerCase()));
-            const title = matching[0]?.titleId || items[0]?.titleAssociations?.[0]?.id;
-            summary.push(plat+' titles '+matching.length+' achievements '+items.length);
-            if (!title) continue;
-            const stat = await get(plat+' stats','/v2/achievements/stats/'+title);
-            const st = stat?.statlistscollection?.flatMap(x=>x.stats||[]) || [];
-            summary.push('minutes '+st.some(x=>x.name==='MinutesPlayed'&&x.value!=null));
-            if (plat==='Xbox360') {
-              const old = await get('legacy','/v2/achievements/x360/'+id+'/title/'+title);
-              summary.push('legacy rows '+(old?.achievements?.length??0));
+          const titleIDs = new Set();
+          const platforms = new Map();
+          let next, count=0, pages=0;
+          do {
+            const params=new URLSearchParams({maxItems:'1000'});
+            if(next)params.set('continuationToken',next);
+            const d=await get('page', '/v3/achievements/player/'+id+'?'+params);
+            if(!Array.isArray(d?.achievements)) break;
+            pages++; count+=d.achievements.length;
+            for(const a of d.achievements)for(const t of (a.titleAssociations||[])){
+              titleIDs.add(t.id);
+              for (const p of a.platforms||[]) { if(!platforms.has(p)) platforms.set(p,new Set());platforms.get(p).add(t.id); }
             }
+            next=d.pagingInfo?.continuationToken;
+          }while(next&&pages<15);
+          summary.length=0;
+          summary.push(pages+' pages '+count+' rows '+titleIDs.size+' games; 360 '+(platforms.get('Xbox360')?.size||0)+' One '+(platforms.get('XboxOne')?.size||0));
+          const ids=[...titleIDs].slice(0,3);
+          if(ids.length){
+          const data=await get('batch','/v2/achievements/'+ids.join(','));
+          const stats=data?.statlistscollection?.flatMap(s=>s.stats||[]) || [];
+          summary.push('stat groups '+(data?.statlistscollection?.length||0)+' rows '+stats.length+' linked '+stats.filter(s=>s.titleId||s.titleid).length+' groupIds '+(data?.statlistscollection?.filter(s=>s.titleId||s.titleid).length||0));
+          const cat=await get('store','/v2/marketplace/title/'+ids[0]);
+          summary.push('products '+(cat?.Products?.length??cat?.ProductsInfo?.length??0));
           }
-          
+          const legacy=await get('Halo3 legacy','/v2/achievements/x360/'+id+'/title/'+parseInt('4D5307E6',16));
+          summary.push((legacy?.achievements||[]).filter(a=>a.unlocked&&Date.parse(a.timeUnlocked)>0).length+' dated');
+          const item=await get('history-self','/v2/player/titleHistory');
+          summary.push('rows '+(item?.titles?.length??0));
           const report = summary.join(', ');
           appendFileSync(process.env.GITHUB_OUTPUT,'report='+report+'\n');
           appendFileSync(process.env.GITHUB_STEP_SUMMARY,report+'\n');
