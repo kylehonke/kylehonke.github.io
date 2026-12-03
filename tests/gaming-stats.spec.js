@@ -36,6 +36,8 @@ async function runStats({ replies = {}, previous = null, twice = false } = {}) {
         const output = join(directory, 'public', 'stats.json');
         const mock = join(directory, 'mock-fetch.mjs');
         await copyFile(new URL('../scripts/fetch-stats.js', import.meta.url), script);
+        await copyFile(new URL('../scripts/xbox-stats.js', import.meta.url), join(directory, 'scripts', 'xbox-stats.js'));
+        await writeFile(join(directory, 'package.json'), JSON.stringify({ type: 'module' }));
         if (previous) await writeFile(output, JSON.stringify(previous));
         await writeFile(join(directory, 'replies.json'), JSON.stringify({
             '/IPlayerService/GetOwnedGames/v0001/': { body: { response: { games: [

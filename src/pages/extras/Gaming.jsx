@@ -3,6 +3,8 @@ import { Clock, ExternalLink } from 'lucide-react';
 import PageIntro from '../../components/PageIntro';
 import MediaTile from '../../components/MediaTile';
 import ProfilePicture from '../../components/ProfilePicture';
+import XboxActivity from '../../components/XboxActivity';
+import AchievementRow from '../../components/AchievementRow';
 import StatFigure from '../../components/StatFigure';
 
 const MEDIA = [1, 2, 3];
@@ -25,10 +27,6 @@ const ProfileLink = ({ href }) => (
     </a>
 );
 
-const hideOnError = (e) => {
-    e.currentTarget.style.display = 'none';
-};
-
 const SteamCard = ({ steam }) => (
     <StatCard title="steam" action={<ProfileLink href={steam?.profileUrl} />}>
         <ProfilePicture src={steam?.avatar} animatedAvatar={steam?.animatedAvatar} frame={steam?.avatarFrame} alt="Steam profile picture" />
@@ -49,24 +47,13 @@ const SteamCard = ({ steam }) => (
 
 const XboxCard = ({ xbox }) => {
     const gamerscore = typeof xbox?.gamerscore === 'number' ? xbox.gamerscore.toLocaleString('en-US') : '---';
-    const recentGames = xbox?.recentGames?.slice(0, 5) ?? [];
 
     return (
         <StatCard title="xbox" action={<span className="stat-tag">@{xbox?.gamertag || 'unknown'}</span>}>
             <ProfilePicture src={xbox?.gamerPictureUrl} alt={`${xbox?.gamertag || 'Xbox'} gamer picture`} round />
             <StatFigure value={gamerscore} label="Gamerscore" className="xbox-gamerscore" />
 
-            <p className="stat-label">Recent</p>
-            <ul className="xbox-games">
-                {recentGames.map(game => (
-                    <li key={game.titleId ?? game.title} className="xbox-game">
-                        <span className="bullet" aria-hidden="true"></span>
-                        <span className="game-name">{game.title}</span>
-                        <span className="stat-meta"><Clock size={12} aria-hidden="true" /> {game.playtimeHours}</span>
-                    </li>
-                ))}
-                {recentGames.length === 0 && <li className="stat-empty">no recent titles</li>}
-            </ul>
+            <XboxActivity xbox={xbox} />
         </StatCard>
     );
 };
@@ -94,18 +81,8 @@ const RetroCard = ({ retro }) => {
             {achievements.length > 0 ? (
                 <ul className="stat-list retro-unlocks">
                     {achievements.map(achievement => (
-                        <li key={`${achievement.game}-${achievement.title}`}>
-                            <img src={achievement.badgeUrl} alt={achievement.title} width="48" height="48" onError={hideOnError} />
-                            <div className="unlock-body stat-text-stack">
-                                <p className="unlock-title">{achievement.title}</p>
-                                <p className="unlock-game">{achievement.game}</p>
-                                <p className="stat-meta">
-                                    {achievement.points} pts
-                                    {achievement.hardcore && <span className="hardcore-badge" title="hardcore">HC</span>}
-                                    <span className="unlock-date">{formatDate(achievement.dateAwarded)}</span>
-                                </p>
-                            </div>
-                        </li>
+                        <AchievementRow key={`${achievement.game}-${achievement.title}`} {...achievement}
+                            date={formatDate(achievement.dateAwarded)} unit="pts" />
                     ))}
                 </ul>
             ) : (

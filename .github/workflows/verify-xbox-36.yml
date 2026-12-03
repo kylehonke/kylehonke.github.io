@@ -5,71 +5,78 @@ on:
     paths: ['.github/workflows/verify-xbox-36.yml']
 permissions: {}
 jobs:
-  sample:
+  refresh:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 7
     outputs:
-      report: ${{ steps.coverage.outputs.report }}
+      counts: ${{ steps.seed.outputs.counts }}
     steps:
-      - id: coverage
-        name: Read title and achievement coverage
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+      - id: seed
         env:
-          OPENXBL_KEY: ${{ secrets.XBOX_API_KEY }}
-          PLAYER_ID: ${{ secrets.XBOX_XUID }}
-        shell: bash
+          XBOX_API_KEY: ${{ secrets.XBOX_API_KEY }}
+          XBOX_XUID: ${{ secrets.XBOX_XUID }}
         run: |
           node --input-type=module <<'JS'
-          import { appendFileSync } from 'node:fs';
-          const summary = [];
-          async function get(label, path) {
-            const response = await fetch('https://api.xbl.io' + path, {
-              headers: { 'X-Authorization': process.env.OPENXBL_KEY }, redirect: 'error', signal: AbortSignal.timeout(15000)
-            });
-            let payload = await response.json().catch(() => null);
-            const code = Number(payload?.code ?? response.status);
-            let body = payload?.content ?? payload;
-            if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
-            summary.push(label + ' ' + code);
-            return code === 200 ? body : null;
+          import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
+          import { fetchXboxStats } from './scripts/xbox-stats.js';
+          const rawFetch = globalThis.fetch;
+          const summary = {};
+          globalThis.fetch = async (...args) => {
+            const url = new URL(args[0]);
+            if(url.origin !== 'https://api.xbl.io') throw Error('Unexpected origin');
+            const response = await rawFetch(...args);
+            const category = url.pathname.includes('/stats/') ? 'stats' : url.pathname.includes('marketplace') ? 'art' : url.pathname.startsWith('/v3/') ? 'feed' : 'metadata';
+            const p = await response.clone().json().catch(() => null);
+            const status = Number(p?.code ?? response.status);
+            const k = category + '-' + status;
+            summary[k] = (summary[k] || 0) + 1;
+            return response;
+          };
+          const snapshot = JSON.parse(readFileSync('public/stats.json'));
+          snapshot.xbox = await fetchXboxStats(snapshot.xbox);
+          const games = snapshot.xbox?.mostPlayed ?? [];
+          const unlocks = snapshot.xbox?.recentUnlocks ?? [];
+          const eight = JSON.stringify(snapshot.xbox);
+          if(eight.includes(process.env.XBOX_XUID) || eight.includes(process.env.XBOX_API_KEY)) throw Error('Unexpected private field');
+          const counts = [games.length+' games',unlocks.length+' unlocks',games.filter(g=>g.coverUrl).length+' covers',...Object.entries(summary).map(([k,v])=>k+' x'+v)].join(', ');
+          appendFileSync(process.env.GITHUB_OUTPUT,'counts='+counts+'\n');
+          if(games.length===5 && unlocks.length===5) {
+            snapshot.lastUpdated = snapshot.xbox.lastFetchedAt;
+            writeFileSync('public/stats.json',JSON.stringify(snapshot,null,2));
+            appendFileSync(process.env.GITHUB_OUTPUT,'verified=true\n');
           }
-          const id = process.env.PLAYER_ID;
-          if (!/^\d+$/.test(id)) throw Error('Account configuration unavailable');
-          const titleIDs = new Set();
-          const platforms = new Map();
-          let next, count=0, pages=0;
-          do {
-            const params=new URLSearchParams({maxItems:'1000'});
-            if(next)params.set('continuationToken',next);
-            const d=await get('page', '/v3/achievements/player/'+id+'?'+params);
-            if(!Array.isArray(d?.achievements)) break;
-            pages++; count+=d.achievements.length;
-            for(const a of d.achievements)for(const t of (a.titleAssociations||[])){
-              titleIDs.add(t.id);
-              for (const p of a.platforms||[]) { if(!platforms.has(p)) platforms.set(p,new Set());platforms.get(p).add(t.id); }
-            }
-            next=d.pagingInfo?.continuationToken;
-          }while(next&&pages<15);
-          summary.length=0;
-          summary.push(pages+' pages '+count+' rows '+titleIDs.size+' games; 360 '+(platforms.get('Xbox360')?.size||0)+' One '+(platforms.get('XboxOne')?.size||0));
-          const ids=[...titleIDs].slice(0,3);
-          if(ids.length){
-          const data=await get('batch','/v2/achievements/'+ids.join(','));
-          const stats=data?.statlistscollection?.flatMap(s=>s.stats||[]) || [];
-          summary.push('stat groups '+(data?.statlistscollection?.length||0)+' rows '+stats.length+' linked '+stats.filter(s=>s.titleId||s.titleid).length+' groupIds '+(data?.statlistscollection?.filter(s=>s.titleId||s.titleid).length||0));
-          const cat=await get('store','/v2/marketplace/title/'+ids[0]);
-          summary.push('products '+(cat?.Products?.length??cat?.ProductsInfo?.length??0));
-          }
-          const legacy=await get('Halo3 legacy','/v2/achievements/x360/'+id+'/title/'+parseInt('4D5307E6',16));
-          summary.push((legacy?.achievements||[]).filter(a=>a.unlocked&&Date.parse(a.timeUnlocked)>0).length+' dated');
-          const item=await get('history-self','/v2/player/titleHistory');
-          summary.push('rows '+(item?.titles?.length??0));
-          const report = summary.join(', ');
-          appendFileSync(process.env.GITHUB_OUTPUT,'report='+report+'\n');
-          appendFileSync(process.env.GITHUB_STEP_SUMMARY,report+'\n');
           JS
-  coverage:
-    needs: sample
-    name: ${{ needs.sample.outputs.report }}
+      - uses: actions/upload-artifact@v4
+        if: steps.seed.outputs.verified == 'true'
+        with:
+          name: public-snapshot
+          path: public/stats.json
+  store:
+    needs: refresh
+    name: ${{ needs.refresh.outputs.counts }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - run: echo 'Read-only provider check completed.'
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: codex/issue-36-xbox-activity
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-snapshot
+          path: public
+      - name: Save verified public snapshot on feature branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/stats.json
+          git diff --cached --quiet || git commit -m 'Seed the Xbox card with verified public activity'
+          git push origin HEAD:refs/heads/codex/issue-36-xbox-activity

@@ -1,26 +1,6 @@
-import { useState } from 'react';
+import FallbackImage from './FallbackImage';
 
-const ProfileImage = ({ sources, alt, className, placeholder = false }) => {
-    const [failedSources, setFailedSources] = useState([]);
-    const src = sources.find(source => source && !failedSources.includes(source));
-
-    if (!src) {
-        return placeholder ? (
-            <span className={`${className} profile-picture-placeholder`} role="img" aria-label={`${alt} unavailable`} />
-        ) : null;
-    }
-
-    return (
-        <img
-            className={className}
-            src={src}
-            alt={alt}
-            decoding="async"
-            onError={() => setFailedSources(failed => [...failed, src])}
-        />
-    );
-};
-
+// Platform avatars on the Gaming page, including optional animated Steam frames.
 const ProfilePicture = ({ src, alt, animatedAvatar, frame, round = false }) => {
     const imageSources = [animatedAvatar?.animatedUrl, animatedAvatar?.staticUrl, src].filter(Boolean);
     const frameSources = [frame?.animatedUrl, frame?.staticUrl].filter(Boolean);
@@ -28,8 +8,8 @@ const ProfilePicture = ({ src, alt, animatedAvatar, frame, round = false }) => {
     return (
         <div className={`profile-picture${round ? ' profile-picture--round' : ''}`}>
             <div className={`profile-picture-stage${frameSources.length ? ' profile-picture-stage--framed' : ''}`}>
-                <ProfileImage key={`image:${imageSources.join('|')}`} sources={imageSources} alt={alt} className="profile-picture-image" placeholder />
-                <ProfileImage key={`frame:${frameSources.join('|')}`} sources={frameSources} alt="" className="profile-picture-frame" />
+                <FallbackImage key={`image:${imageSources.join('|')}`} sources={imageSources} alt={alt} className="profile-picture-image" placeholderClass="profile-picture-placeholder" />
+                <FallbackImage key={`frame:${frameSources.join('|')}`} sources={frameSources} alt="" className="profile-picture-frame" />
             </div>
         </div>
     );

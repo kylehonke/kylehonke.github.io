@@ -24,6 +24,24 @@
   --card-bg: rgba(255, 255, 255, 0.6);
   --card-border: rgba(255, 255, 255, 0.8);
 
+  /* Forest and lime surfaces for expanded game cases, sage tracks achievement completion. */
+  --forest-highlight: #35493c;
+  --forest-surface: #202f27;
+  --forest-border: #435648;
+  --forest-text: #eff4e8;
+  --lime-highlight: #dcfa85;
+  --sage-fill: #accb87;
+  --sage-muted: #c7d4c5;
+  /* Mint fill, dark teal text and green underline for selected segmented tabs. */
+  --mint-selection: #e6f7f3;
+  --teal-selection-text: #235c53;
+  --green-indicator: #529d8e;
+  /* Shared game-row resize, case crossfade and sliding-tab motion. */
+  --motion-expand: 160ms;
+  --motion-fade: 100ms;
+  --motion-slide: 140ms;
+  --ease-out-quick: cubic-bezier(.2, .75, .25, 1);
+
   --font-main: 'Outfit', sans-serif;
 }
 

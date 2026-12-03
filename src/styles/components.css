@@ -140,3 +140,116 @@
     pointer-events: none;
     z-index: 9999;
 }
+
+/* SegmentedTabs slides a single mint surface and its underline together. */
+.segmented-tabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--tab-count), minmax(0, 1fr));
+    background: var(--gray-100);
+}
+.segmented-indicator {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(100% / var(--tab-count));
+    background: var(--mint-selection);
+    border-bottom: 2px solid var(--green-indicator);
+    transform: translateX(calc(100% * var(--active-index)));
+    transition: transform var(--motion-slide) var(--ease-out-quick);
+}
+.segmented-tabs button {
+    position: relative;
+    padding: .6rem .25rem;
+    background: transparent;
+    border: 0;
+    color: var(--gray-600);
+    font: 600 .82rem/1.3 var(--font-main);
+    text-transform: none;
+}
+.segmented-tabs button[aria-selected=true] { color: var(--teal-selection-text); }
+
+/* ExpandableGameRow shares one grid cell between its compact row and folding case. */
+.expanded-game-list { margin: 0; padding: 0; }
+.expandable-game {
+    display: grid;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    padding: .7rem 0;
+    overflow-anchor: none;
+}
+.expandable-game + .expandable-game { border-top: 1px solid var(--slate-100); }
+.game-trigger {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    touch-action: manipulation;
+}
+.game-compact, .game-fold { grid-area: 1 / 1; }
+.game-compact {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    transition: opacity var(--motion-fade) ease-out;
+}
+.game-fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows var(--motion-expand) var(--ease-out-quick), opacity var(--motion-fade) ease-out;
+}
+.game-clip { min-height: 0; overflow: hidden; border-radius: 10px; }
+.expandable-game.is-open .game-compact { opacity: 0; }
+.expandable-game.is-open .game-fold { grid-template-rows: 1fr; opacity: 1; }
+.game-tile { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; flex-shrink: 0; }
+.game-art-placeholder { background: var(--gray-200); display: inline-block; }
+.game-copy { min-width: 0; display: grid; gap: .2em; overflow-wrap: anywhere; line-height: 1.25; }
+.game-copy small { font-size: .8rem; color: var(--gray-600); }
+.game-case {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+    gap: .65rem .85rem;
+    padding: .85rem .9rem .55rem;
+    background: radial-gradient(ellipse at 13% 13%, var(--forest-highlight), var(--forest-surface));
+    border: 1px solid var(--forest-border);
+    border-radius: 10px;
+    color: var(--forest-text);
+}
+.game-cover {
+    display: block;
+    justify-self: center;
+    width: min(100%, 5.4rem);
+    aspect-ratio: 219 / 300;
+    object-fit: contain;
+    transform: rotate(-4deg);
+    border-radius: 4px;
+}
+.case-hours { font-size: 1.9rem; line-height: 1.1; color: var(--lime-highlight); }
+.game-case small { color: var(--forest-text); }
+.game-case progress {
+    appearance: none;
+    width: min(100%, 6rem);
+    height: 4px;
+    border: 0;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--forest-border);
+}
+.game-case progress::-webkit-progress-bar { background: var(--forest-border); }
+.game-case progress::-webkit-progress-value { background: var(--sage-fill); }
+.game-case progress::-moz-progress-bar { background: var(--sage-fill); }
+.case-date {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .25rem;
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--forest-border);
+    padding-top: .4rem;
+    font-size: .76rem;
+    color: var(--sage-muted);
+}
