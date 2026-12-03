@@ -268,3 +268,81 @@ for (const width of [320, 768, 1280]) {
         await page.locator('.stats-grid').screenshot({ path: testInfo.outputPath(`gaming-${width}.png`) });
     });
 }
+
+function xboxActivityStats() {
+    const stats = gamingStats();
+    stats.xbox.mostPlayed = Array.from({ length: 6 }, (_, i) => ({
+        titleId: String(i), title: i === 0 ? 'A game title with enough words to wrap on a narrow screen' : 'Game ' + i,
+        playtimeMinutes: 600 - i, unlocked: 4, total: i === 1 ? 0 : 12, lastPlayed: i === 0 ? '2026-11-20T16:00:00Z' : null,
+        coverUrl: asset('cover-' + i), imageUrl: asset('tile-' + i),
+    }));
+    stats.xbox.recentUnlocks = Array.from({ length: 6 }, (_, i) => ({ key: 'u' + i, title: 'Unlock ' + i, game: 'Game ' + i,
+        points: 10, unlockedAt: '2026-11-19T16:00:00Z', badgeUrl: asset('unlock-' + i) }));
+    return stats;
+}
+
+for (const width of [320, 768, 1280]) {
+    test(`Xbox rows expand in place and show five static unlocks at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await mockGaming(page, xboxActivityStats(), new Set(['cover-0', 'cover-1', 'tile-1']));
+        const card = page.getByRole('region', { name: 'xbox', exact: true });
+        const rows = card.locator('.expandable-game');
+        const games = card.getByRole('tab', { name: 'Most played' });
+        const unlocks = card.getByRole('tab', { name: 'Recent unlocks' });
+        await expect(games).toHaveAttribute('aria-selected', 'true');
+        await expect(rows).toHaveCount(5);
+        await expect(card.locator('.is-open')).toHaveCount(0);
+        await rows.first().scrollIntoViewIfNeeded();
+        const resting = await rows.first().boundingBox();
+        await rows.first().hover({ position: { x: 10, y: 12 } });
+        await expect(rows.first().locator('button')).toHaveAttribute('aria-expanded', 'true');
+        await expect.poll(async () => (await rows.first().boundingBox()).height).toBeGreaterThan(resting.height + 15);
+        await expectLoadedSource(rows.first().locator('.game-cover'), asset('tile-0'));
+        await expect(rows.first().locator('time')).toHaveText('Nov 20, 2026');
+        await expect(rows.first().locator('progress')).toHaveAttribute('max', '12');
+        await expectWithin(rows.first().locator('.game-case'), card);
+        await rows.nth(1).hover({ position: { x: 12, y: 8 } });
+        await expect(rows.nth(1)).toHaveClass(/is-open/);
+        await expect(card.locator('.is-open')).toHaveCount(1);
+        await expect(rows.nth(1).locator('.game-cover.game-art-placeholder')).toBeVisible();
+        await expect(rows.nth(1).locator('progress, time')).toHaveCount(0);
+        await unlocks.click();
+        await expect(card.getByRole('tabpanel').locator('li')).toHaveCount(5);
+        await expect(card.getByRole('tabpanel').getByRole('button')).toHaveCount(0);
+        await expect(card.getByRole('tabpanel').getByText('Unlock 4')).toBeVisible();
+        await expect(card.locator('.segmented-indicator')).toHaveCSS('transition-duration', '0.14s');
+        await games.click();
+        await unlocks.click();
+        await games.click();
+        await expect(card.locator('.is-open')).toHaveCount(0);
+    });
+}
+
+test.describe('touch interactions', () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+    test('tap opens, transfers, toggles and dismisses an Xbox case', async ({ page }) => {
+        await mockGaming(page, xboxActivityStats());
+        const row = page.locator('.expandable-game button');
+        await row.first().tap();
+        await expect(row.first()).toHaveAttribute('aria-expanded', 'true');
+        await row.nth(1).tap();
+        await expect(row.nth(1)).toHaveAttribute('aria-expanded', 'true');
+        await expect(row.first()).toHaveAttribute('aria-expanded', 'false');
+        await row.nth(1).tap();
+        await expect(row.nth(1)).toHaveAttribute('aria-expanded', 'false');
+        await row.first().tap();
+        await page.locator('.xbox-gamerscore').tap();
+        await expect(row.first()).toHaveAttribute('aria-expanded', 'false');
+    });
+});
+
+test('defaults to unlocks when ranked games are unavailable', async ({ page }) => {
+    const stats = xboxActivityStats();
+    delete stats.xbox.recentGames;
+    delete stats.xbox.mostPlayed;
+    await mockGaming(page, stats);
+    await expect(page.getByRole('tab', { name: 'Recent unlocks' })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tab', { name: 'Most played' }).click();
+    await expect(page.getByText('playtime currently unavailable')).toBeVisible();
+});

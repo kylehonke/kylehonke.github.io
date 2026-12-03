@@ -1,17 +1,14 @@
-name: Verify Xbox provider coverage for issue 36
+name: Record the Xbox activity card
 on:
   push:
     branches: [codex/issue-36-xbox-activity]
     paths: ['.github/workflows/verify-xbox-36.yml']
-permissions: {}
+permissions:
+  contents: read
 jobs:
-  refresh:
-    permissions:
-      contents: read
+  preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 7
-    outputs:
-      counts: ${{ steps.seed.outputs.counts }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -19,49 +16,54 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: 24
-      - id: seed
-        env:
-          XBOX_API_KEY: ${{ secrets.XBOX_API_KEY }}
-          XBOX_XUID: ${{ secrets.XBOX_XUID }}
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Capture the verified Xbox One snapshot in Chromium
         run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/vite.log 2>&1 &
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173 >/dev/null
+          mkdir -p /tmp/frames
           node --input-type=module <<'JS'
-          import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
-          import { fetchXboxStats } from './scripts/xbox-stats.js';
-          const rawFetch = globalThis.fetch;
-          const summary = {};
-          globalThis.fetch = async (...args) => {
-            const url = new URL(args[0]);
-            if(url.origin !== 'https://api.xbl.io') throw Error('Unexpected origin');
-            const response = await rawFetch(...args);
-            const category = url.pathname.includes('/stats/') ? 'stats' : url.pathname.includes('marketplace') ? 'art' : url.pathname.startsWith('/v3/') ? 'feed' : 'metadata';
-            const p = await response.clone().json().catch(() => null);
-            const status = Number(p?.code ?? response.status);
-            const k = category + '-' + status;
-            summary[k] = (summary[k] || 0) + 1;
-            return response;
-          };
-          const snapshot = JSON.parse(readFileSync('public/stats.json'));
-          snapshot.xbox = await fetchXboxStats(snapshot.xbox);
-          const games = snapshot.xbox?.mostPlayed ?? [];
-          const unlocks = snapshot.xbox?.recentUnlocks ?? [];
-          const eight = JSON.stringify(snapshot.xbox);
-          if(eight.includes(process.env.XBOX_XUID) || eight.includes(process.env.XBOX_API_KEY)) throw Error('Unexpected private field');
-          const counts = [games.length+' games',unlocks.length+' unlocks',games.filter(g=>g.coverUrl).length+' covers',...Object.entries(summary).map(([k,v])=>k+' x'+v)].join(', ');
-          appendFileSync(process.env.GITHUB_OUTPUT,'counts='+counts+'\n');
-          if(games.length===5 && unlocks.length===5) {
-            snapshot.lastUpdated = snapshot.xbox.lastFetchedAt;
-            writeFileSync('public/stats.json',JSON.stringify(snapshot,null,2));
-            appendFileSync(process.env.GITHUB_OUTPUT,'verified=true\n');
+          import { chromium } from 'playwright';
+          import { setTimeout as delay } from 'node:timers/promises';
+          const browser = await chromium.launch();
+          const page = await browser.newPage({viewport:{width:1280,height:1240}});
+          await page.goto('http://127.0.0.1:4173/extras/gaming',{waitUntil:'domcontentloaded'});
+          const card = page.getByRole('region',{name:'xbox',exact:true});
+          const rows = card.locator('.expandable-game');
+          await rows.nth(4).waitFor();
+          await page.evaluate(()=>document.fonts.ready);
+          await card.evaluate(e=>window.scrollBy({top:e.getBoundingClientRect().top-95,behavior:'instant'}));
+          await page.waitForFunction(()=>document.querySelector('.expandable-game img.game-cover')?.naturalWidth > 0, {timeout:12000}).catch(()=>{});
+          const box=await card.boundingBox(), rowBox=await rows.nth(4).boundingBox();
+          const clip={x:Math.floor(box.x)-3,y:Math.floor(box.y)-3,width:Math.ceil(box.width)+6,height:Math.ceil(rowBox.y+rowBox.height-box.y+155)};
+          const games=card.getByRole('tab',{name:'Most played'});
+          const unlocks=card.getByRole('tab',{name:'Recent unlocks'});
+          // Capture clock-paced rendered frames through both expand/collapse and tab directions.
+          const t=performance.now();
+          const events=(async()=>{
+            await delay(500); await rows.first().hover({position:{x:10,y:10}});
+            await delay(1000); await rows.nth(1).hover({position:{x:14,y:9}});
+            await delay(850); await unlocks.click();
+            await delay(1300); await games.click();
+            await delay(350);
+          })();
+          for(let frame=0;frame<95;frame++){
+            await delay(Math.max(0,t+frame*50-performance.now()));
+            await page.screenshot({clip,path:'/tmp/frames/'+String(frame).padStart(3,'0')+'.png'});
           }
+          await events;
+          await browser.close();
           JS
+          ffmpeg -hide_banner -loglevel error -framerate 20 -i /tmp/frames/%03d.png -filter_complex '[0:v]split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=bayer' -loop 0 /tmp/xbox-activity.gif
       - uses: actions/upload-artifact@v4
-        if: steps.seed.outputs.verified == 'true'
         with:
-          name: public-snapshot
-          path: public/stats.json
-  store:
-    needs: refresh
-    name: ${{ needs.refresh.outputs.counts }}
+          name: xbox-card-motion
+          path: /tmp/xbox-activity.gif
+  save:
+    needs: preview
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -71,12 +73,37 @@ jobs:
           ref: codex/issue-36-xbox-activity
       - uses: actions/download-artifact@v4
         with:
-          name: public-snapshot
-          path: public
-      - name: Save verified public snapshot on feature branch
-        run: |
+          name: xbox-card-motion
+          path: docs/screenshots
+      - run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add public/stats.json
-          git diff --cached --quiet || git commit -m 'Seed the Xbox card with verified public activity'
+          git add docs/screenshots/xbox-activity.gif
+          git diff --cached --quiet || git commit -m 'Record game case and tab transitions on the live snapshot'
           git push origin HEAD:refs/heads/codex/issue-36-xbox-activity
+  profile:
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      coverage: ${{ steps.verify.outputs.coverage }}
+    steps:
+      - id: verify
+        env:
+          XBOX_API_KEY: ${{ secrets.XBOX_API_KEY }}
+          XBOX_XUID: ${{ secrets.XBOX_XUID }}
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync } from 'node:fs';
+          const r=await fetch('https://api.xbl.io/v2/search/grooovyKyle',{headers:{'X-Authorization':process.env.XBOX_API_KEY},redirect:'error',signal:AbortSignal.timeout(15000)});
+          const p=await r.json().catch(()=>null);
+          let data=p?.content ?? p;
+          if(typeof data==='string')try{ data=JSON.parse(data); }catch{ data=null; }
+          const person=data?.people?.find(a=>String(a.xuid)===process.env.XBOX_XUID);
+          appendFileSync(process.env.GITHUB_OUTPUT,'coverage=Search '+Number(p?.code ?? r.status)+', matched '+Boolean(person)+', has score '+Boolean(person?.gamerScore)+', has picture '+Boolean(person?.displayPicRaw)+'\n');
+          JS
+  coverage:
+    needs: profile
+    name: ${{ needs.profile.outputs.coverage }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'Profile route checked.'

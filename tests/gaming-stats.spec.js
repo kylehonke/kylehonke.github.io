@@ -27,7 +27,7 @@ function removeTemporaryDirectory(directory) {
     return rm(cleanupTarget, { recursive: true, force: true });
 }
 
-async function runStats({ replies = {}, previous = null, twice = false } = {}) {
+async function runStats({ replies = {}, previous = null, twice = false, xbox = false } = {}) {
     const directory = await mkdtemp(join(tmpdir(), 'portfolio-gaming-stats-'));
     try {
         await mkdir(join(directory, 'scripts'));
@@ -55,7 +55,8 @@ async function runStats({ replies = {}, previous = null, twice = false } = {}) {
             import { readFile } from 'node:fs/promises';
             const replies = JSON.parse(await readFile(new URL('./replies.json', import.meta.url), 'utf8'));
             globalThis.fetch = async input => {
-                const reply = replies[new URL(input).pathname];
+                const url = new URL(input);
+                const reply = replies[url.pathname + url.search] ?? replies[url.pathname];
                 if (!reply || reply.reject) throw new Error('Mock request failed');
                 return { ok: !reply.status || reply.status === 200, status: reply.status || 200, json: async () => reply.body };
             };
@@ -66,7 +67,7 @@ async function runStats({ replies = {}, previous = null, twice = false } = {}) {
             env: {
                 ...process.env,
                 STEAM_API_KEY: 'test-steam-key', STEAM_ID: '123',
-                XBOX_API_KEY: '', XBOX_XUID: '',
+                XBOX_API_KEY: xbox ? 'test-key' : '', XBOX_XUID: xbox ? '123' : '',
                 RETRO_API_KEY: 'test-retro-key', RETRO_USER: 'example',
             },
         };
@@ -157,4 +158,65 @@ test('unchanged cosmetics and stats skip rewriting the public snapshot', async (
     expect(result.stdout).toContain('No stat changes; leaving stats.json untouched.');
     expect(result.secondContents).toBe(result.contents);
     expect(result.modifiedAt).toBe('2000-01-01T00:00:00.000Z');
+});
+
+const xboxFeed = '/v3/achievements/player/123?maxItems=1000';
+const xboxStat = id => '/v2/achievements/stats/' + id;
+function achievement(id, titleId, date, platform = 'XboxOne') {
+    return { id, platforms: [platform], titleAssociations: [{ id: titleId, name: 'Edition ' + titleId }],
+        name: 'Unlock ' + id, serviceConfigId: 'test', progressState: date ? 'Achieved' : 'NotStarted',
+        progression: { timeUnlocked: date }, mediaAssets: [], rewards: [{ type: 'Gamerscore', value: '0' }] };
+}
+const minuteReply = value => ({ body: { statlistscollection: [{ stats: value == null ? [] : [{ name: 'MinutesPlayed', value }] }] } });
+const feedPage = (achievements, continuationToken = null) => ({ body: { achievements, pagingInfo: { continuationToken } } });
+
+test('ranks across Xbox One achievement pages, excludes other platforms, and resolves edition-specific art', async () => {
+    const one = achievement('1', 10, '2026-01-01T10:00:00Z');
+    const second = achievement('2', 11, '2026-11-30T23:45:00Z');
+    const unofficialEdition = { AlternateIds: [{ IdType: 'XboxTitleId', Value: '88' }], LocalizedProperties: [] };
+    const images = [{ ImagePurpose: 'Poster', Height: 450, Width: 300, Uri: '//images.example.test/cover' },
+        { ImagePurpose: 'Tile', Height: 100, Width: 100, Uri: '//images.example.test/tile' }];
+    const { stats } = await runStats({ xbox: true, replies: {
+        [xboxFeed]: feedPage([one, achievement('3', 10, null), achievement('1', 12, '2026-12-01', 'Xbox360'),
+            achievement('4', 15, '2026-12-01', 'WindowsOneCore'), achievement('5', 13, null)], 'next&more'),
+        [xboxFeed + '&continuationToken=next%26more']: feedPage([one, second, achievement('6', 14, null)]),
+        [xboxStat(10)]: minuteReply('0'), [xboxStat(11)]: minuteReply('10000'),
+        [xboxStat(13)]: minuteReply(null), [xboxStat(14)]: minuteReply(''),
+        '/v2/marketplace/title/11': { body: { Products: [unofficialEdition, {
+            AlternateIds: [{ IdType: 'XboxTitleId', Value: '11' }], LocalizedProperties: [{ Images: images }],
+        }] } },
+    } });
+    expect(stats.xbox.mostPlayed.map(g => g.titleId)).toEqual(['11', '10']);
+    expect(stats.xbox.mostPlayed[0]).toMatchObject({ playtimeMinutes: 10000, total: 1, unlocked: 1, lastPlayed: null,
+        coverUrl: 'https://images.example.test/cover', imageUrl: 'https://images.example.test/tile' });
+    expect(stats.xbox.mostPlayed[1]).toMatchObject({ playtimeMinutes: 0, unlocked: 1, total: 2 });
+    expect(stats.xbox.recentUnlocks.map(u => u.title)).toEqual(['Unlock 2', 'Unlock 1']);
+    expect(stats.xbox.recentUnlocks[0].points).toBe(0);
+});
+
+test('an incomplete page keeps both lists while a fresh profile is published', async () => {
+    const previous = { xbox: { gamertag: 'Cached', xuid: 'private-id', mostPlayed: [{ titleId: '1', title: 'Cached game' }], recentUnlocks: [] } };
+    const { stats } = await runStats({ previous, xbox: true, replies: {
+        '/v2/account': { body: { gamertag: 'Refreshed', gamerscore: 0 } },
+        [xboxFeed]: feedPage([], 'repeat'), [xboxFeed + '&continuationToken=repeat']: feedPage([], 'repeat'),
+    } });
+    expect(stats.xbox).toMatchObject({ gamertag: 'Refreshed', gamerscore: 0, mostPlayed: previous.xbox.mostPlayed, recentUnlocks: [], fromCache: true });
+    expect(stats.xbox).not.toHaveProperty('xuid');
+});
+
+test('an unavailable playtime lookup retains the ranking and still refreshes unlocks', async () => {
+    const previous = { xbox: { mostPlayed: [{ titleId: '1', title: 'Cached game' }] } };
+    const { stats } = await runStats({ previous, xbox: true, replies: {
+        [xboxFeed]: feedPage([achievement('a', 19, '2026-06-01')]),
+        [xboxStat(19)]: { status: 429 },
+    } });
+    expect(stats.xbox.mostPlayed).toEqual(previous.xbox.mostPlayed);
+    expect(stats.xbox.recentUnlocks[0].title).toBe('Unlock a');
+});
+
+test('a confirmed empty feed clears stale lists and retires legacy recent games', async () => {
+    const { stats } = await runStats({ previous: { xbox: { recentGames: ['Old game'], recentUnlocks: [{ key: 'old' }] } },
+        xbox: true, replies: { [xboxFeed]: feedPage([]) } });
+    expect(stats.xbox).toMatchObject({ mostPlayed: [], recentUnlocks: [], fromCache: false });
+    expect(stats.xbox).not.toHaveProperty('recentGames');
 });

@@ -40,7 +40,9 @@ const XboxActivity = ({ xbox }) => {
             <div id={`${id}-games`} role="tabpanel" aria-labelledby={`${id}-tab-games`} hidden={selected !== 'games'}>
                 {selected === 'games' && (games?.length ? <>
                     {!legacy && <p className="xbox-scope">Xbox One games with reported playtime</p>}
-                    <ul ref={list} className="expanded-game-list">
+                    <ul ref={list} className="expanded-game-list" onPointerLeave={event => {
+                        if (event.pointerType !== 'touch') setActive(null);
+                    }}>
                         {games.slice(0, 5).map(entry => {
                             const game = typeof entry === 'string' ? { title: entry } : entry;
                             const key = game.titleId ?? game.title;

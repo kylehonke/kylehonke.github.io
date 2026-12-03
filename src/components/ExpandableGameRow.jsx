@@ -17,12 +17,8 @@ const ExpandableGameRow = ({ game, hours, date, expanded, onOpen, onClose }) => 
         clearTimeout(timer.current);
         timer.current = setTimeout(onOpen, HOVER_DELAY_MS);
     }
-    function leave(event) {
-        clearTimeout(timer.current);
-        if (event.pointerType !== 'touch') onClose();
-    }
     return (
-        <li className={`expandable-game${expanded ? ' is-open' : ''}`} onPointerEnter={enter} onPointerLeave={leave}>
+        <li className={`expandable-game${expanded ? ' is-open' : ''}`} onPointerEnter={enter} onPointerLeave={() => clearTimeout(timer.current)}>
             <button className="game-trigger" type="button" aria-label={`${title} game details`} aria-controls={detailId} aria-expanded={expanded}
                 onPointerDown={event => { pointer.current = event.pointerType; clearTimeout(timer.current); }}
                 onFocus={() => { if (!pointer.current) onOpen(); }} onBlur={() => { pointer.current = null; onClose(); }}
