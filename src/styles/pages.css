@@ -414,38 +414,18 @@
     margin-bottom: 2rem;
 }
 
-.xbox-games {
-    padding-left: 0;
-    font-size: 1rem;
+.xbox-scope {
+    font-size: .76rem;
     color: var(--gray-600);
+    margin: .5rem 0;
 }
-
-.xbox-game {
-    margin-bottom: 0.75rem;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.xbox-games .bullet {
-    flex-shrink: 0;
-    width: 6px;
-    height: 6px;
-    background-color: var(--pastel-seafoam);
-    border-radius: 50%;
-    display: inline-block;
-}
-
-.xbox-games .game-name {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.xbox-games .stat-meta {
-    display: inline-flex;
-    gap: 4px;
-}
+.xbox-unlocks > li { padding: .7rem 0; }
+.xbox-unlocks .unlock-date { margin-left: 0; }
+.xbox-unlocks .unlock-title { font-weight: 600; }
+.xbox-unlocks .unlock-game { font-size: .85rem; color: var(--gray-600); }
+.xbox-activity [role="tabpanel"] { margin-top: .5rem; }
+.xbox-activity ul { list-style: none; }
+.unlock-badge.game-art-placeholder { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 8px; }
 
 .stat-empty {
     color: var(--gray-500);
