@@ -62,7 +62,7 @@
         "icon": "https://media.steampowered.com/steamcommunity/public/images/apps/304930/e18009fb628b35953826efe47dc3be556b689f4c.jpg"
       }
     ],
-    "lastPlayed": "The Witcher 3: Wild Hunt — Remastered"
+    "lastPlayed": "Halo: The Master Chief Collection"
   },
   "xbox": {
     "gamertag": "grooovyKyle",
@@ -70,7 +70,7 @@
     "gamerPictureUrl": "https://images-eds-ssl.xboxlive.com/image?url=wHwbXKif8cus8csoZ03RW_ES.ojiJijNBGRVUbTnZKvlHqqbdJfZWiFtiClZ7rrQjjuuYohkY47xC6xY_khj_OihSKAG0gHTcu.NaVyAbapFdweePsDhfMkHEkOM0vOtNbnwnZjOPhgkiGQRIiBi5a06VZkFM5b3DkXT1PlIN6OCqbtLSjBB2mjsaD4RP3uF&format=png",
     "recentGames": [],
     "fromCache": false,
-    "lastFetchedAt": "2026-12-02T20:56:30.148Z"
+    "lastFetchedAt": "2026-12-04T00:35:23.946Z"
   },
   "retro": {
     "user": "stormkittyflvcko",
@@ -125,5 +125,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-02T20:56:30.148Z"
+  "lastUpdated": "2026-12-04T00:35:23.946Z"
 }
