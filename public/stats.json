@@ -68,13 +68,13 @@
     "gamertag": "grooovyKyle",
     "gamerscore": 33629,
     "gamerPictureUrl": "https://images-eds-ssl.xboxlive.com/image?url=wHwbXKif8cus8csoZ03RW_ES.ojiJijNBGRVUbTnZKvlHqqbdJfZWiFtiClZ7rrQjjuuYohkY47xC6xY_khj_OihSKAG0gHTcu.NaVyAbapFdweePsDhfMkHEkOM0vOtNbnwnZjOPhgkiGQRIiBi5a06VZkFM5b3DkXT1PlIN6OCqbtLSjBB2mjsaD4RP3uF&format=png",
-    "lastFetchedAt": "2026-12-07T07:17:18.518Z",
+    "lastFetchedAt": "2026-12-08T10:28:49.580Z",
     "fromCache": false,
     "mostPlayed": [
       {
         "titleId": "1828326430",
         "title": "Minecraft",
-        "playtimeMinutes": 118790,
+        "playtimeMinutes": 119021,
         "lastPlayed": null,
         "unlocked": 76,
         "total": 133,
@@ -168,7 +168,7 @@
   "retro": {
     "user": "stormkittyflvcko",
     "avatar": "https://media.retroachievements.org/UserPic/stormkittyflvcko.png",
-    "hardcorePoints": 479,
+    "hardcorePoints": 509,
     "softcorePoints": 229,
     "lastGame": {
       "title": "The Legend of Zelda: Ocarina of Time",
@@ -177,46 +177,46 @@
     },
     "recentAchievements": [
       {
-        "title": "Pierre the Wanderer",
+        "title": "Eternal Brothers",
         "game": "The Legend of Zelda: Ocarina of Time",
         "points": 5,
-        "dateAwarded": "2026-12-06 08:20:27",
-        "badgeUrl": "https://media.retroachievements.org/Badge/158177.png",
+        "dateAwarded": "2026-12-07 11:21:59",
+        "badgeUrl": "https://media.retroachievements.org/Badge/158132.png",
         "hardcore": true
       },
       {
-        "title": "Mouse Ka-Boom",
+        "title": "Hot Hot Hot",
         "game": "The Legend of Zelda: Ocarina of Time",
-        "points": 5,
-        "dateAwarded": "2026-12-06 05:57:35",
-        "badgeUrl": "https://media.retroachievements.org/Badge/158164.png",
+        "points": 10,
+        "dateAwarded": "2026-12-07 11:19:45",
+        "badgeUrl": "https://media.retroachievements.org/Badge/158131.png",
         "hardcore": true
       },
       {
-        "title": "Bombchu",
+        "title": "Bombchu Bowling Star",
         "game": "The Legend of Zelda: Ocarina of Time",
         "points": 5,
-        "dateAwarded": "2026-12-06 05:57:34",
-        "badgeUrl": "https://media.retroachievements.org/Badge/158197.png",
+        "dateAwarded": "2026-12-07 10:21:46",
+        "badgeUrl": "https://media.retroachievements.org/Badge/158163.png",
         "hardcore": true
       },
       {
-        "title": "Coward!",
-        "game": "The Legend of Zelda: A Link to the Past",
+        "title": "Sniper Fury",
+        "game": "The Legend of Zelda: Ocarina of Time",
         "points": 5,
-        "dateAwarded": "2026-11-20 14:39:32",
-        "badgeUrl": "https://media.retroachievements.org/Badge/129274.png",
+        "dateAwarded": "2026-12-07 10:12:54",
+        "badgeUrl": "https://media.retroachievements.org/Badge/158148.png",
         "hardcore": true
       },
       {
-        "title": "A Breath of Fresh Air",
+        "title": "A Horrible Face",
         "game": "The Legend of Zelda: Ocarina of Time",
         "points": 5,
-        "dateAwarded": "2026-11-17 14:14:21",
-        "badgeUrl": "https://media.retroachievements.org/Badge/158134.png",
+        "dateAwarded": "2026-12-07 10:01:04",
+        "badgeUrl": "https://media.retroachievements.org/Badge/511028.png",
         "hardcore": true
       }
     ]
   },
-  "lastUpdated": "2026-12-07T07:17:18.518Z"
+  "lastUpdated": "2026-12-08T10:28:49.580Z"
 }
