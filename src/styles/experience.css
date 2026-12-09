@@ -1,5 +1,6 @@
 .experience-page { max-width: 860px; }
-.experience-section + .experience-section { margin-top: 1.8rem; }
+.experience-section { --fade-delay: 100ms; }
+.experience-section + .experience-section { --fade-delay: 200ms; margin-top: 1.8rem; }
 .experience-section h2 { font-size: 1.45rem; letter-spacing: -.035em; line-height: 1.2; margin: 0 0 .65rem .2rem; }
 .experience-sheet { background: #fff8fa; border: 1px solid #fff0f4; border-radius: 12px; padding: 0 1.35rem; }
 .experience-entry { scroll-margin-top: 7rem; }
@@ -31,6 +32,22 @@ summary.experience-top { cursor: pointer; }
 .experience-toggle { grid-area: toggle; align-self: center; font-size: 1.15rem; text-align: center; }
 .experience-toggle::before { content: '+'; }
 .experience-entry[open] .experience-toggle::before { content: '−'; }
+@supports selector(details::details-content) and (transition-behavior: allow-discrete) {
+    .experience-entry::details-content {
+        display: grid;
+        grid-template-rows: minmax(0, 0fr);
+        overflow: clip;
+        opacity: 0;
+        /* Keep the native detail body visible until the closing transition finishes. */
+        transition: grid-template-rows var(--motion-expand) var(--ease-out-quick),
+            opacity var(--motion-fade) ease-out,
+            content-visibility var(--motion-expand) allow-discrete;
+    }
+    .experience-entry[open]::details-content {
+        grid-template-rows: minmax(0, 1fr);
+        opacity: 1;
+    }
+}
 .experience-detail { display: grid; gap: .65rem; padding-bottom: 1rem; }
 .experience-detail p, .experience-detail ul, .experience-detail h3 { margin: 0; }
 .experience-detail ul { padding: 0; }
