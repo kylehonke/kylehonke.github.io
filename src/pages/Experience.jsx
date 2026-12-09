@@ -91,9 +91,9 @@ export default function Experience() {
     const sections = experienceAt(experience, today);
     return (
         <div className="page-container experience-page">
-            <h1 className="section-title">experience</h1>
+            <h1 className="section-title fade-in">experience</h1>
             {Object.entries(sections).filter(([, entries]) => entries.length).map(([heading, entries]) =>
-                <section className="experience-section" key={heading} aria-labelledby={'experience-' + heading + '-heading'}>
+                <section className="experience-section fade-in" key={heading} aria-labelledby={'experience-' + heading + '-heading'}>
                     <h2 id={'experience-' + heading + '-heading'}>{heading}</h2>
                     <div className="experience-sheet">{entries.map(entry => <Entry key={entry.id} entry={entry} today={today} />)}</div>
                 </section>)}

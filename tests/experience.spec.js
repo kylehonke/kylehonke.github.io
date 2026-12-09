@@ -21,6 +21,52 @@ test('both sections are ordered and tiles start collapsed', async ({ page }) => 
     await expect(page.locator('details[open]')).toHaveCount(0);
 });
 
+test('the heading and visible sections start their fades in overlapping order', async ({ page }) => {
+    await page.goto('/experience/');
+    const entrances = page.locator('.experience-page > h1, .experience-page > section');
+    await expect(entrances).toHaveCount(1 + Object.values(snapshot).filter(entries => entries.length).length);
+    const timings = await entrances.evaluateAll(nodes => nodes.map(node =>
+        node.getAnimations().find(animation => animation.animationName === 'fade-in')?.effect.getTiming()));
+    expect(timings[0]?.delay).toBe(0);
+    for (let i = 1; i < timings.length; i++) {
+        expect(timings[i]?.delay).toBeGreaterThan(timings[i - 1].delay);
+        expect(timings[i].delay).toBeLessThan(timings[i - 1].delay + timings[i - 1].duration);
+    }
+});
+
+test('a disclosure grows through intermediate heights and can reverse mid-close', async ({ page }) => {
+    await page.goto('/experience/');
+    const row = page.locator('details.experience-entry').first();
+    await expect(row).toBeVisible();
+    const heights = await row.evaluate(async tile => {
+        const summary = tile.querySelector('summary');
+        const height = () => tile.getBoundingClientRect().height;
+        function toggleHalfway() {
+            summary.click();
+            height(); // Resolve the new style so the native disclosure transition exists.
+            const fold = document.getAnimations().find(animation => animation.transitionProperty === 'grid-template-rows');
+            fold.currentTime = fold.effect.getComputedTiming().activeDuration / 2;
+            return height();
+        }
+        const settled = () => Promise.all(tile.getAnimations({ subtree: true }).map(animation => animation.finished));
+        const closed = height();
+        const opening = toggleHalfway();
+        await settled();
+        const open = height();
+        const closing = toggleHalfway();
+        summary.click();
+        height();
+        await settled();
+        return { closed, opening, open, closing, reopened: height() };
+    });
+    for (const intermediate of [heights.opening, heights.closing]) {
+        expect(intermediate).toBeGreaterThan(heights.closed);
+        expect(intermediate).toBeLessThan(heights.open);
+    }
+    expect(heights.reopened).toBe(heights.open);
+    await expect(row).toHaveAttribute('open', '');
+});
+
 test('keyboard disclosure and navigation between linked roles', async ({ page }) => {
     test.skip(!transition, 'No published role transition to follow');
     await page.goto('/experience/');
