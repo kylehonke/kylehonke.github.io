@@ -38,34 +38,33 @@ test('a disclosure grows through intermediate heights and can reverse mid-close'
     await page.goto('/experience/');
     const row = page.locator('details.experience-entry').first();
     await expect(row).toBeVisible();
-    const heights = await row.evaluate(async tile => {
+    await row.evaluate(async tile => {
         const summary = tile.querySelector('summary');
         const height = () => tile.getBoundingClientRect().height;
-        function toggleHalfway() {
-            summary.click();
-            height(); // Resolve the new style so the native disclosure transition exists.
-            const fold = document.getAnimations().find(animation => animation.transitionProperty === 'grid-template-rows');
-            fold.currentTime = fold.effect.getComputedTiming().activeDuration / 2;
-            return height();
+        async function waitForHeight(matches) {
+            while (!matches(height())) await new Promise(resolve => requestAnimationFrame(resolve));
         }
-        const settled = () => Promise.all(document.getAnimations()
-            .filter(animation => animation.transitionProperty === 'grid-template-rows')
-            .map(animation => animation.finished));
+
+        // Measure this entry's natural endpoints before exercising its transition.
+        tile.style.setProperty('--motion-expand', '0s');
         const closed = height();
-        const opening = toggleHalfway();
-        await settled();
+        tile.open = true;
         const open = height();
-        const closing = toggleHalfway();
-        summary.click();
+        tile.open = false;
         height();
-        await settled();
-        return { closed, opening, open, closing, reopened: height() };
+        // Give a busy runner enough frames to observe both directions.
+        tile.style.setProperty('--motion-expand', '600ms');
+        const between = value => value > closed && value < open;
+
+        summary.click();
+        await waitForHeight(between);
+        await waitForHeight(value => value === open);
+        summary.click();
+        await waitForHeight(between);
+        summary.click();
+        await waitForHeight(value => value === open);
+        tile.style.removeProperty('--motion-expand');
     });
-    for (const intermediate of [heights.opening, heights.closing]) {
-        expect(intermediate).toBeGreaterThan(heights.closed);
-        expect(intermediate).toBeLessThan(heights.open);
-    }
-    expect(heights.reopened).toBe(heights.open);
     await expect(row).toHaveAttribute('open', '');
 });
 

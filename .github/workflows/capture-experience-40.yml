@@ -12,8 +12,8 @@ jobs:
       contents: read
     outputs:
       report: ${{ steps.tests.outputs.report }}
-      geometry: ${{ steps.capture.outputs.geometry }}
       capture: ${{ steps.capture.outputs.report }}
+      baseline: ${{ steps.baseline.outputs.report }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -38,7 +38,7 @@ jobs:
             for (const s of suite.specs || []) {
               for (const t of s.tests) {
                 for (const result of t.results) if (result.error) {
-                  failures.push(s.title + ' — ' + result.error.message.replace(/\u001b\[[\d;]*m/g,'').replace(/\s+/g,' ').slice(0,260));
+                  failures.push(s.title + ' — ' + result.error.message.replace(/\u001b\[[\d;]*m/g,'').replace(/\s+/g,' ').slice(0,520));
                 }
               }
             }
@@ -46,7 +46,7 @@ jobs:
           }
           visit(report);
           const message = failures.join(' | ') || report.stats.expected + ' passed, ' + report.stats.skipped + ' skipped';
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'report=' + message.slice(0,420) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'report=' + message.slice(0,960) + '\n');
           JS
           exit "$ret"
       - name: Record Chromium against the production build
@@ -81,30 +81,13 @@ jobs:
             await page.evaluate(() => Promise.all(document.getAnimations()
               .filter(a => a.animationName === 'fade-in').map(a => a.finished)));
             await hold(240);
-            const geometry = await engineer.evaluate(async el => {
-              const details = el.querySelector('.experience-detail');
-              const frame = () => new Promise(r => requestAnimationFrame(r));
-              const sample = () => [Math.round(el.getBoundingClientRect().height), Math.round(details.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom),
-                getComputedStyle(el, '::details-content').gridTemplateRows, ...document.getAnimations().map(a => a.transitionProperty).filter(Boolean)];
-              const samples = [sample()];
-              for (let i=0; i<2; i++) {
-                el.querySelector('summary').click();
-                for (let j=0;j<18;j++) { await frame(); if ([1,4,9,17].includes(j)) samples.push(sample()); }
-              }
-              return samples;
-            });
-            writeFileSync(process.env.GITHUB_OUTPUT, 'geometry=' + JSON.stringify(geometry) + '\n', {flag:'a'});
             await activate(summary);
-            const settled = tile => tile.evaluate(el => {
-              el.getBoundingClientRect();
-              return Promise.all(document.getAnimations().filter(a => a.transitionProperty === 'grid-template-rows').map(a => a.finished));
-            });
-            await settled(engineer);
+            await hold(220);
             assert(await engineer.evaluate(el => el.open && el.querySelector('.experience-detail').getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 1));
             assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
             await hold(720);
             await activate(summary);
-            await settled(engineer);
+            await hold(220);
             assert(await engineer.evaluate(el => !el.open));
             await hold(400);
             const duration = (performance.now() - start) / 1000;
@@ -119,7 +102,7 @@ jobs:
             const current = check.locator('#experience-clozure-engineer-1'), previous = check.locator('#experience-clozure-intern');
             await activate(current.locator('summary'));
             await activate(current.getByRole('button', { name: 'Software Developer Intern' }));
-            await settled(previous);
+            await hold(220);
             assert(await previous.evaluate(el => el.open && el.querySelector('summary') === document.activeElement));
             await activate(previous.getByRole('button', { name: 'Software Engineer I' }));
             assert(await current.evaluate(el => el.open && el.querySelector('summary') === document.activeElement));
@@ -143,17 +126,24 @@ jobs:
           path: /tmp/visuals/*.gif
           if-no-files-found: error
           retention-days: 90
+      - name: Compare any Xbox test failure against the main revision
+        id: baseline
+        if: ${{ !cancelled() && contains(steps.tests.outputs.report, 'Xbox') }}
+        run: |
+          git fetch -q --depth=1 origin 1b3fe173b83dc13c0dc1efecef41af7c2df79037
+          mkdir "$RUNNER_TEMP/experience-base"
+          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/experience-base"
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/experience-base/node_modules"
+          cd "$RUNNER_TEMP/experience-base"
+          if npx playwright test tests/gaming.spec.js --grep 'Xbox rows expand in place' --reporter=list; then
+            echo 'report=Main passed Xbox width checks' >> "$GITHUB_OUTPUT"
+          else
+            echo 'report=Main also failed Xbox width checks' >> "$GITHUB_OUTPUT"
+          fi
   report:
     if: always()
     needs: verify
-    name: ${{ needs.verify.outputs.report || 'Suite setup' }} / ${{ needs.verify.outputs.capture || 'Recording' }}
+    name: ${{ needs.verify.outputs.report || 'Suite setup' }} / ${{ needs.verify.outputs.capture || 'Recording' }} / ${{ needs.verify.outputs.baseline }}
     runs-on: ubuntu-latest
     steps:
       - run: echo 'See the verify job for details.'
-  geometry:
-    if: always()
-    needs: verify
-    name: ${{ needs.verify.outputs.geometry || 'No geometry sample' }}
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo 'Chromium geometry in pixels.'
