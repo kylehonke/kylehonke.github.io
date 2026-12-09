@@ -10,6 +10,9 @@ jobs:
     timeout-minutes: 12
     permissions:
       contents: read
+    outputs:
+      report: ${{ steps.tests.outputs.report }}
+      capture: ${{ steps.capture.outputs.report }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -21,12 +24,37 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx playwright install --with-deps chromium
-      - run: npm test -- --reporter=github,list
+      - name: Run the production suite
+        id: tests
+        run: |
+          ret=0
+          PLAYWRIGHT_JSON_OUTPUT_FILE=/tmp/experience-results.json npm test -- --reporter=json,list || ret=$?
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const report = JSON.parse(fs.readFileSync('/tmp/experience-results.json'));
+          const failures = [];
+          function visit(suite) {
+            for (const s of suite.specs || []) {
+              for (const t of s.tests) {
+                for (const result of t.results) if (result.error) {
+                  failures.push(s.title + ' — ' + result.error.message.replace(/\u001b\[[\d;]*m/g,'').replace(/\s+/g,' ').slice(0,260));
+                }
+              }
+            }
+            for (const child of suite.suites || []) visit(child);
+          }
+          visit(report);
+          const message = failures.join(' | ') || report.stats.expected + ' passed, ' + report.stats.skipped + ' skipped';
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'report=' + message.slice(0,420) + '\n');
+          JS
+          exit "$ret"
       - name: Record Chromium against the production build
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        id: capture
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 >/tmp/experience-preview.log 2>&1 &
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173/experience/ >/dev/null
-          node --input-type=module <<'JS' 2> >(tee /tmp/experience-error >&2) || { echo "::error::$(rg -m1 'Error|Timeout' /tmp/experience-error | cut -c1-220)"; exit 1; }
+          node --input-type=module <<'JS' 2> >(tee /tmp/experience-error >&2) || { echo "report=$(head -18 /tmp/experience-error | tr '\n' ' ' | cut -c1-360)" >> "$GITHUB_OUTPUT"; exit 1; }
           import { chromium } from 'playwright';
           import { writeFileSync } from 'node:fs';
           import assert from 'node:assert/strict';
@@ -96,3 +124,10 @@ jobs:
           path: /tmp/visuals/*.gif
           if-no-files-found: error
           retention-days: 90
+  report:
+    if: always()
+    needs: verify
+    name: ${{ needs.verify.outputs.report || 'Suite setup' }} / ${{ needs.verify.outputs.capture || 'Recording' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'See the verify job for details.'
