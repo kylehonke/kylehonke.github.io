@@ -12,6 +12,7 @@ jobs:
       contents: read
     outputs:
       report: ${{ steps.tests.outputs.report }}
+      geometry: ${{ steps.capture.outputs.geometry }}
       capture: ${{ steps.capture.outputs.report }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -80,8 +81,24 @@ jobs:
             await page.evaluate(() => Promise.all(document.getAnimations()
               .filter(a => a.animationName === 'fade-in').map(a => a.finished)));
             await hold(240);
+            const geometry = await engineer.evaluate(async el => {
+              const details = el.querySelector('.experience-detail');
+              const frame = () => new Promise(r => requestAnimationFrame(r));
+              const sample = () => [Math.round(el.getBoundingClientRect().height), Math.round(details.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom),
+                getComputedStyle(el, '::details-content').gridTemplateRows, ...document.getAnimations().map(a => a.transitionProperty).filter(Boolean)];
+              const samples = [sample()];
+              for (let i=0; i<2; i++) {
+                el.querySelector('summary').click();
+                for (let j=0;j<18;j++) { await frame(); if ([1,4,9,17].includes(j)) samples.push(sample()); }
+              }
+              return samples;
+            });
+            writeFileSync(process.env.GITHUB_OUTPUT, 'geometry=' + JSON.stringify(geometry) + '\n', {flag:'a'});
             await activate(summary);
-            const settled = tile => tile.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
+            const settled = tile => tile.evaluate(el => {
+              el.getBoundingClientRect();
+              return Promise.all(document.getAnimations().filter(a => a.transitionProperty === 'grid-template-rows').map(a => a.finished));
+            });
             await settled(engineer);
             assert(await engineer.evaluate(el => el.open && el.querySelector('.experience-detail').getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 1));
             assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
@@ -111,6 +128,7 @@ jobs:
           await browser.close();
           JS
       - name: Encode desktop and touch recordings
+        if: ${{ !cancelled() && steps.capture.outcome == 'success' }}
         run: |
           command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y ffmpeg; }
           mkdir -p /tmp/visuals
@@ -118,7 +136,8 @@ jobs:
             ffmpeg -hide_banner -loglevel error -filter_complex_threads 1 -sseof "-$(cat /tmp/$size.duration)" -i "/tmp/$size.webm" \
               -filter_complex "fps=25,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=bayer" -loop 0 "/tmp/visuals/experience-$size.gif"
           done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - if: ${{ !cancelled() && steps.capture.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: experience-motion
           path: /tmp/visuals/*.gif
@@ -131,3 +150,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo 'See the verify job for details.'
+  geometry:
+    if: always()
+    needs: verify
+    name: ${{ needs.verify.outputs.geometry || 'No geometry sample' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'Chromium geometry in pixels.'

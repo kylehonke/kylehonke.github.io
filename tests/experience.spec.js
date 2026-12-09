@@ -48,7 +48,9 @@ test('a disclosure grows through intermediate heights and can reverse mid-close'
             fold.currentTime = fold.effect.getComputedTiming().activeDuration / 2;
             return height();
         }
-        const settled = () => Promise.all(tile.getAnimations({ subtree: true }).map(animation => animation.finished));
+        const settled = () => Promise.all(document.getAnimations()
+            .filter(animation => animation.transitionProperty === 'grid-template-rows')
+            .map(animation => animation.finished));
         const closed = height();
         const opening = toggleHalfway();
         await settled();
