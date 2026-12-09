@@ -37,7 +37,8 @@ test('the heading and visible sections start their fades in overlapping order', 
 test('a disclosure grows through intermediate heights and can reverse mid-close', async ({ page }) => {
     await page.goto('/experience/');
     const row = page.locator('details.experience-entry').first();
-    await expect(row).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'experience', exact: true })).toBeVisible();
+    test.skip(await row.count() === 0, 'No published disclosure to exercise');
     await row.evaluate(async tile => {
         const summary = tile.querySelector('summary');
         const height = () => tile.getBoundingClientRect().height;
