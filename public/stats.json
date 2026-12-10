@@ -68,13 +68,13 @@
     "gamertag": "grooovyKyle",
     "gamerscore": 33629,
     "gamerPictureUrl": "https://images-eds-ssl.xboxlive.com/image?url=wHwbXKif8cus8csoZ03RW_ES.ojiJijNBGRVUbTnZKvlHqqbdJfZWiFtiClZ7rrQjjuuYohkY47xC6xY_khj_OihSKAG0gHTcu.NaVyAbapFdweePsDhfMkHEkOM0vOtNbnwnZjOPhgkiGQRIiBi5a06VZkFM5b3DkXT1PlIN6OCqbtLSjBB2mjsaD4RP3uF&format=png",
-    "lastFetchedAt": "2026-12-09T10:35:55.224Z",
+    "lastFetchedAt": "2026-12-10T13:53:08.812Z",
     "fromCache": false,
     "mostPlayed": [
       {
         "titleId": "1828326430",
         "title": "Minecraft",
-        "playtimeMinutes": 119222,
+        "playtimeMinutes": 119456,
         "lastPlayed": null,
         "unlocked": 76,
         "total": 134,
@@ -84,7 +84,7 @@
       {
         "titleId": "1144039928",
         "title": "Halo: The Master Chief Collection",
-        "playtimeMinutes": 35051,
+        "playtimeMinutes": 35087,
         "lastPlayed": null,
         "unlocked": 303,
         "total": 700,
@@ -218,5 +218,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-09T10:35:55.224Z"
+  "lastUpdated": "2026-12-10T13:53:08.812Z"
 }
