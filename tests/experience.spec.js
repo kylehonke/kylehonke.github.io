@@ -21,6 +21,24 @@ test('both sections are ordered and tiles start collapsed', async ({ page }) => 
     await expect(page.locator('details[open]')).toHaveCount(0);
 });
 
+test('the published BAS conferral date appears on Experience and About', async ({ page }) => {
+    await page.clock.setSystemTime(new Date('2026-12-14T18:00:00Z'));
+    await page.goto('/experience/');
+    const degree = page.getByRole('region', { name: 'previously' }).locator('#experience-acc-bas');
+    await expect(degree.locator('.experience-dates')).toHaveText('May 2025 – Dec 10, 2026');
+    await expect(degree.locator('.experience-duration')).toHaveText('about 1 year, 7 months');
+    await degree.locator('summary').click();
+    await expect(degree).not.toContainText('Expected graduation');
+    for (const id of ['ut-intern', 'clozure-engineer-1']) {
+        const job = page.locator('#experience-' + id);
+        await job.locator('summary').click();
+        const overlap = job.getByRole('listitem').filter({ hasText: 'BAS in Software Development' });
+        await expect(overlap.locator('time').last()).toHaveAttribute('datetime', '2026-12-10');
+    }
+    await page.getByRole('link', { name: 'About', exact: true }).click();
+    await expect(page.locator('.about-body')).toContainText('Austin Community College on December 10, 2026');
+});
+
 test('the heading and visible sections start their fades in overlapping order', async ({ page }) => {
     await page.goto('/experience/');
     const entrances = page.locator('.experience-page > h1, .experience-page > section');

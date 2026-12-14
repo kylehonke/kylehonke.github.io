@@ -8,7 +8,7 @@ const About = () => (
             <div className="glass-panel about-panel">
                 <div className="about-body">
                     <p>
-                        Hi! I&apos;m Kyle, an Austin native Software Development BAS student at ACC, graduating in December 2026. I&apos;m currently a Software Engineer at Clozure, where I&apos;m gaining hands-on experience working as part of an exceptional engineering team.
+                        Hi! I&apos;m Kyle, an Austin native. I earned my BAS in Software Development from Austin Community College on December 10, 2026. I&apos;m currently a Software Engineer at Clozure, where I&apos;m gaining hands-on experience working as part of an exceptional engineering team.
                     </p>
 
                     <p>
