@@ -123,20 +123,18 @@ jobs:
           }
           await browser.close();
           JS
-      - name: Encode desktop and touch recordings
+      - name: Save original browser recordings
         if: ${{ !cancelled() && steps.capture.outcome == 'success' }}
         run: |
-          command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y ffmpeg; }
           mkdir -p /tmp/visuals
           for size in desktop mobile; do
-            ffmpeg -hide_banner -loglevel error -filter_complex_threads 1 -sseof "-$(cat /tmp/$size.duration)" -i "/tmp/$size.webm" \
-              -filter_complex "fps=25,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=bayer" -loop 0 "/tmp/visuals/experience-$size.gif"
+            cp "/tmp/$size.webm" "/tmp/visuals/experience-$size.webm"
           done
       - if: ${{ !cancelled() && steps.capture.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: experience-drop
-          path: /tmp/visuals/*.gif
+          name: experience-drop-webm
+          path: /tmp/visuals/*.webm
           if-no-files-found: error
           retention-days: 90
   report:
