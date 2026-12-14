@@ -21,6 +21,54 @@ test('both sections are ordered and tiles start collapsed', async ({ page }) => 
     await expect(page.locator('details[open]')).toHaveCount(0);
 });
 
+test('the heading and visible sections start their fades in overlapping order', async ({ page }) => {
+    await page.goto('/experience/');
+    const entrances = page.locator('.experience-page > h1, .experience-page > section');
+    await expect(entrances).toHaveCount(1 + Object.values(snapshot).filter(entries => entries.length).length);
+    const timings = await entrances.evaluateAll(nodes => nodes.map(node =>
+        node.getAnimations().find(animation => animation.animationName === 'fade-in')?.effect.getTiming()));
+    expect(timings[0]?.delay).toBe(0);
+    for (let i = 1; i < timings.length; i++) {
+        expect(timings[i]?.delay).toBeGreaterThan(timings[i - 1].delay);
+        expect(timings[i].delay).toBeLessThan(timings[i - 1].delay + timings[i - 1].duration);
+    }
+});
+
+test('a disclosure grows through intermediate heights and can reverse mid-close', async ({ page }) => {
+    await page.goto('/experience/');
+    const row = page.locator('details.experience-entry').first();
+    await expect(page.getByRole('heading', { name: 'experience', exact: true })).toBeVisible();
+    test.skip(await row.count() === 0, 'No published disclosure to exercise');
+    await row.evaluate(async tile => {
+        const summary = tile.querySelector('summary');
+        const height = () => tile.getBoundingClientRect().height;
+        async function waitForHeight(matches) {
+            while (!matches(height())) await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+
+        // Measure this entry's natural endpoints before exercising its transition.
+        tile.style.setProperty('--motion-expand', '0s');
+        const closed = height();
+        tile.open = true;
+        const open = height();
+        tile.open = false;
+        height();
+        // Give a busy runner enough frames to observe both directions.
+        tile.style.setProperty('--motion-expand', '600ms');
+        const between = value => value > closed && value < open;
+
+        summary.click();
+        await waitForHeight(between);
+        await waitForHeight(value => value === open);
+        summary.click();
+        await waitForHeight(between);
+        summary.click();
+        await waitForHeight(value => value === open);
+        tile.style.removeProperty('--motion-expand');
+    });
+    await expect(row).toHaveAttribute('open', '');
+});
+
 test('keyboard disclosure and navigation between linked roles', async ({ page }) => {
     test.skip(!transition, 'No published role transition to follow');
     await page.goto('/experience/');
