@@ -8,11 +8,11 @@ const About = () => (
             <div className="glass-panel about-panel">
                 <div className="about-body">
                     <p>
-                        Hi! I&apos;m Kyle, an Austin native. I earned my BAS in Software Development from Austin Community College on December 10, 2026. I&apos;m currently a Software Engineer at Clozure, where I&apos;m gaining hands-on experience working as part of an exceptional engineering team.
+                        Hi! I&apos;m Kyle, a software engineer from Austin, Texas. I graduated from ACC with a bachelor&apos;s degree in Software Development and currently work as an engineer at Clozure and a DevOps intern at the University of Texas at Austin.
                     </p>
 
                     <p>
-                        My interests span software engineering, machine learning, and data science. I&apos;ve worked with ML and AI systems from the data and modeling side as well as the software side, and I enjoy the challenge of taking an idea from an algorithm or prototype into something people actually use.
+                        I&apos;m particularly interested in machine learning and data science. I enjoy both the experimentation that goes into developing a model and the engineering involved in building something useful around it.
                     </p>
 
                     <p>
