@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import experience from '../data/experience.json';
+import { attachDrop } from '../experience/drop';
 import { chicagoDate, duration, experienceAt, formatDate } from '../experience/timeline';
 import '../styles/experience.css';
 
@@ -56,9 +57,14 @@ function Entry({ entry, today }) {
     const expandable = Boolean(summary || links?.length || transitions.length || alongside.length || employerSince || expected);
     const Top = expandable ? 'summary' : 'div';
     const Tile = expandable ? 'details' : 'article';
+    const header = useRef(null);
+    useEffect(() => {
+        if (expandable) return attachDrop(header.current, type);
+    }, [expandable, type]);
+
     return (
         <Tile id={'experience-' + entry.id} className={'experience-entry' + (entry.emphasis === 'subtle' ? ' experience-subtle' : '')}>
-            <Top className="experience-top">
+            <Top ref={header} className="experience-top">
                 <strong className="experience-name">{title}</strong>
                 <span className="experience-dates"><DateRange start={start} end={displayEnd} /></span>
                 <span className="experience-org">{organizationName && <span>{organizationName}</span>}<span className={'experience-tag tag-' + type}>{type}</span></span>

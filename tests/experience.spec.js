@@ -21,6 +21,24 @@ test('both sections are ordered and tiles start collapsed', async ({ page }) => 
     await expect(page.locator('details[open]')).toHaveCount(0);
 });
 
+test('the published BAS conferral date appears on Experience and About', async ({ page }) => {
+    await page.clock.setSystemTime(new Date('2026-12-14T18:00:00Z'));
+    await page.goto('/experience/');
+    const degree = page.getByRole('region', { name: 'previously' }).locator('#experience-acc-bas');
+    await expect(degree.locator('.experience-dates')).toHaveText('May 2025 – Dec 10, 2026');
+    await expect(degree.locator('.experience-duration')).toHaveText('about 1 year, 7 months');
+    await degree.locator('summary').click();
+    await expect(degree).not.toContainText('Expected graduation');
+    for (const id of ['ut-intern', 'clozure-engineer-1']) {
+        const job = page.locator('#experience-' + id);
+        await job.locator('summary').click();
+        const overlap = job.getByRole('listitem').filter({ hasText: 'BAS in Software Development' });
+        await expect(overlap.locator('time').last()).toHaveAttribute('datetime', '2026-12-10');
+    }
+    await page.getByRole('link', { name: 'About', exact: true }).click();
+    await expect(page.locator('.about-body')).toContainText('Austin Community College on December 10, 2026');
+});
+
 test('the heading and visible sections start their fades in overlapping order', async ({ page }) => {
     await page.goto('/experience/');
     const entrances = page.locator('.experience-page > h1, .experience-page > section');
@@ -69,6 +87,77 @@ test('a disclosure grows through intermediate heights and can reverse mid-close'
     await expect(row).toHaveAttribute('open', '');
 });
 
+test('Drop starts at the click, cancels on collapse and cannot stack on rapid reopening', async ({ page }) => {
+    await page.goto('/experience/');
+    const header = page.locator('summary.experience-top').first();
+    const drop = header.locator('.experience-drop');
+    // Hold the JS animation clock so even a slow runner can inspect the first frames.
+    await page.clock.pauseAt(new Date('2026-11-19T18:03:00Z'));
+    await header.click({ position: { x: 73, y: 19 } });
+    await page.clock.runFor(32);
+    await expect(drop).toHaveCount(1);
+    const alpha = await drop.evaluate(canvas => {
+        const ctx = canvas.getContext('2d');
+        return ctx.getImageData(73 * devicePixelRatio, 20 * devicePixelRatio, 1, 1).data[3];
+    });
+    expect(alpha).toBeGreaterThan(0);
+    await header.click();
+    await expect(drop).toHaveCount(0);
+    await page.clock.runFor(32);
+    await expect(drop).toHaveCount(0);
+    await header.evaluate(el => { el.click(); el.click(); el.click(); });
+    await page.clock.runFor(32);
+    await expect(drop).toHaveCount(1);
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    await expect(drop).toHaveCount(0);
+});
+
+test('keyboard activation drops from the icon and the vertical stroke rotates both ways', async ({ page }) => {
+    await page.goto('/experience/');
+    const header = page.locator('summary.experience-top').first();
+    await page.clock.pauseAt(new Date('2026-11-19T18:03:00Z'));
+    const vertical = () => header.locator('.experience-toggle').evaluate(icon =>
+        Math.round(new DOMMatrixReadOnly(getComputedStyle(icon, '::after').transform).b));
+    await expect.poll(vertical).toBe(1);
+    await header.press('Space');
+    await page.clock.runFor(32);
+    const drop = header.locator('.experience-drop');
+    await expect(drop).toHaveCount(1);
+    expect(await header.evaluate(el => {
+        const icon = el.querySelector('.experience-toggle').getBoundingClientRect();
+        const rect = el.getBoundingClientRect();
+        const ctx = el.querySelector('canvas').getContext('2d');
+        const x = icon.left + icon.width / 2 - rect.left;
+        const y = icon.top + icon.height / 2 - rect.top;
+        return ctx.getImageData(x * devicePixelRatio, y * devicePixelRatio, 1, 1).data[3];
+    })).toBeGreaterThan(0);
+    await expect.poll(vertical).toBe(0);
+    await page.clock.fastForward(1000);
+    await expect(drop).toHaveCount(0);
+    await header.press('Enter');
+    await page.clock.runFor(32);
+    await expect(drop).toHaveCount(0);
+    await expect.poll(vertical).toBe(1);
+});
+
+test.describe('touch disclosure', () => {
+    test.use({ hasTouch: true, viewport: { width: 320, height: 780 } });
+    test('a tap plays one education drop and a second tap clears it', async ({ page }) => {
+        await page.goto('/experience/');
+        const degree = page.locator('#experience-acc-bas');
+        const header = degree.locator('summary');
+        await page.clock.pauseAt(new Date('2026-11-19T18:03:00Z'));
+        await header.tap();
+        await page.clock.runFor(32);
+        await expect(degree).toHaveAttribute('open', '');
+        await expect(header.locator('canvas')).toHaveCount(1);
+        await header.tap();
+        await page.clock.runFor(32);
+        await expect(degree).not.toHaveAttribute('open', '');
+        await expect(header.locator('canvas')).toHaveCount(0);
+    });
+});
+
 test('keyboard disclosure and navigation between linked roles', async ({ page }) => {
     test.skip(!transition, 'No published role transition to follow');
     await page.goto('/experience/');
@@ -80,6 +169,8 @@ test('keyboard disclosure and navigation between linked roles', async ({ page })
     await page.keyboard.press('Enter');
     await expect(earlier.locator('summary')).toBeFocused();
     await expect(earlier).toHaveAttribute('open', '');
+    await earlier.evaluate(() => new Promise(requestAnimationFrame));
+    await expect(earlier.locator('.experience-drop')).toHaveCount(0);
     await earlier.getByRole('button', { name: transition.to.title, exact: true }).click();
     await expect(current.locator('summary')).toBeFocused();
 });

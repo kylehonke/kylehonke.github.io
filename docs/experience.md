@@ -34,7 +34,9 @@ In GitHub, open the JSON file and choose the pencil icon. Reuse an organization 
 
 Edit the original entry to correct a date, update its title or add a link. Renaming the display name in the organization lookup updates that employer throughout Experience. The order of entries in the file is immaterial.
 
-After BAS graduation is confirmed, add `"end": "2026-12"` to `acc-bas` if that is the actual month. A confirmed end supersedes `expectedEnd`. The degree moves to **previously**, its duration freezes, and both current jobs’ **meanwhile** sections reflect the actual end. Ending a job uses the same field.
+For a degree in progress, use `expectedEnd` for the forecast. Passing that date leaves the degree in **now** until you confirm graduation by adding `end`. For example, `acc-bas` keeps its original `"expectedEnd": "2026-12"` and records the conferral date as `"end": "2026-12-10"`.
+
+A confirmed day takes effect at midnight in Chicago on that date. If you only know the month, enter it after completion. The degree moves to **previously**, its duration freezes, and **meanwhile** reflects the actual end. Update any student wording on About separately. Ending a job uses the same `end` field.
 
 To remove an entry, delete its object and fix the surrounding comma. Search the file for its ID and remove or retarget any `promotedFrom` pointing to it. Other overlaps are recalculated automatically.
 

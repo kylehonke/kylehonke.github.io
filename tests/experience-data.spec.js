@@ -57,6 +57,20 @@ test('only a confirmed graduation changes BAS status and coworking intervals', (
     }
 });
 
+test('a confirmed day supersedes the graduation forecast at Chicago midnight', () => {
+    const confirmed = structuredClone(data);
+    confirmed.entries.find(entry => entry.id === 'acc-bas').end = '2026-12-10';
+    const before = experienceAt(confirmed, chicagoDate(new Date('2026-12-10T05:59:59Z')));
+    const after = experienceAt(confirmed, chicagoDate(new Date('2026-12-10T06:00:00Z')));
+    expect(ids(before.now)).toContain('acc-bas');
+    expect(role(before, 'acc-bas').displayEnd).toBeUndefined();
+    expect(after.previously[0]).toMatchObject({ id: 'acc-bas', displayEnd: '2026-12-10' });
+    for (const id of ['clozure-engineer-1', 'ut-intern']) {
+        expect(groups(role(before, id), 'Austin Community College')[0].end).toBeUndefined();
+        expect(groups(role(after, id), 'Austin Community College')[0].end).toBe('2026-12-10');
+    }
+});
+
 test('a scheduled promotion becomes visible at Chicago midnight and continues employer tenure', () => {
     const edited = { ...data, entries: [...data.entries, utPromotion] };
     validateExperience(edited);

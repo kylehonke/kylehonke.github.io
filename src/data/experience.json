@@ -27,7 +27,8 @@
             "title": "BAS in Software Development",
             "organization": "acc",
             "start": "2025-05",
-            "expectedEnd": "2026-12"
+            "expectedEnd": "2026-12",
+            "end": "2026-12-10"
         },
         {
             "id": "clozure-intern",
