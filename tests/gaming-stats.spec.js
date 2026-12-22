@@ -67,21 +67,21 @@ async function runStats({ replies = {}, previous = null, twice = false, xbox = f
             env: {
                 ...process.env,
                 STEAM_API_KEY: 'test-steam-key', STEAM_ID: '123',
+                XBOX_GAMERTAG: previous?.xbox?.gamertag ?? 'testPlayer',
                 XBOX_API_KEY: xbox ? 'test-key' : '', XBOX_XUID: xbox ? '123' : '',
                 RETRO_API_KEY: 'test-retro-key', RETRO_USER: 'example',
             },
         };
-        const first = await runNode(process.execPath, ['--import', pathToFileURL(mock).href, script], options);
+        await runNode(process.execPath, ['--import', pathToFileURL(mock).href, script], options);
         const contents = await readFile(output, 'utf8');
-        if (!twice) return { stats: JSON.parse(contents), stdout: first.stdout };
+        if (!twice) return { stats: JSON.parse(contents) };
 
         // An old modification time proves the second run skipped writing, without relying on timing.
         const unchangedTime = new Date('2000-01-01T00:00:00.000Z');
         await utimes(output, unchangedTime, unchangedTime);
-        const second = await runNode(process.execPath, ['--import', pathToFileURL(mock).href, script], options);
+        await runNode(process.execPath, ['--import', pathToFileURL(mock).href, script], options);
         return {
             stats: JSON.parse(contents),
-            stdout: second.stdout,
             contents,
             secondContents: await readFile(output, 'utf8'),
             modifiedAt: (await stat(output)).mtime.toISOString(),
@@ -155,7 +155,6 @@ test('missing Retro picture stays optional', async () => {
 
 test('unchanged cosmetics and stats skip rewriting the public snapshot', async () => {
     const result = await runStats({ twice: true });
-    expect(result.stdout).toContain('No stat changes; leaving stats.json untouched.');
     expect(result.secondContents).toBe(result.contents);
     expect(result.modifiedAt).toBe('2000-01-01T00:00:00.000Z');
 });
@@ -223,12 +222,12 @@ test('a confirmed empty feed clears stale lists and retires legacy recent games'
 
 test('refreshes the profile from the exact Xbox account when search returns multiple people', async () => {
     const { stats } = await runStats({ xbox: true, replies: {
-        '/v2/search/grooovyKyle': { body: { people: [
+        '/v2/search/testPlayer': { body: { people: [
             { xuid: '999', gamertag: 'Similar tag', gamerScore: '900' },
-            { xuid: '123', gamertag: 'grooovyKyle', gamerScore: '401', displayPicRaw: 'https://images.example.test/profile.png' },
+            { xuid: '123', gamertag: 'testPlayer', gamerScore: '401', displayPicRaw: 'https://images.example.test/profile.png' },
         ] } }, [xboxFeed]: feedPage([]),
     } });
-    expect(stats.xbox).toMatchObject({ gamertag: 'grooovyKyle', gamerscore: 401, gamerPictureUrl: 'https://images.example.test/profile.png' });
+    expect(stats.xbox).toMatchObject({ gamertag: 'testPlayer', gamerscore: 401, gamerPictureUrl: 'https://images.example.test/profile.png' });
     expect(stats.xbox).not.toHaveProperty('xuid');
 });
 

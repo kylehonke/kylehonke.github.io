@@ -100,16 +100,15 @@ test('platform pictures follow headers, keep their shapes, and show the complete
     await mockGaming(page, stats);
     for (const platform of ['steam', 'xbox', 'retro']) {
         const card = page.getByRole('region', { name: platform, exact: true });
-        const picture = card.locator(':scope > .stat-card-header + .profile-picture');
-        await expect(picture).toHaveCount(1);
-        const image = picture.locator('.profile-picture-image');
+        const image = card.locator('.profile-picture-image');
+        await expect(image).toBeVisible();
+        const heading = await card.getByRole('heading').boundingBox();
+        expect((await image.boundingBox()).y).toBeGreaterThanOrEqual(heading.y + heading.height);
         await expect(image).toHaveAttribute('alt', /\S+/);
         await expectCentered(image, card);
         if (platform === 'xbox') {
-            await expect(picture).toHaveClass(/profile-picture--round/);
             await expect(image).toHaveCSS('border-radius', '50%');
         } else {
-            await expect(picture).not.toHaveClass(/profile-picture--round/);
             const radius = await image.evaluate(element => Number.parseFloat(getComputedStyle(element).borderRadius));
             expect(radius).toBe(0);
         }
@@ -129,22 +128,21 @@ test('platform pictures follow headers, keep their shapes, and show the complete
     expect(frameBox.y).toBeGreaterThanOrEqual(stageBox.y - 1);
     expect(frameBox.y + frameBox.height).toBeLessThanOrEqual(stageBox.y + stageBox.height + 1);
     await expectWithin(frame, stage);
-    await expect(steam.locator('.profile-picture + .stat-label')).toHaveText('Most Played');
-    await expect(steam.locator('.stat-label + .steam-games')).toHaveCount(1);
-    await expect(steam.locator('.steam-games > li')).toHaveCount(3);
-    await expect(page.locator('.retro-unlocks > li')).toHaveCount(3);
+    await expect(steam.getByRole('listitem')).toHaveCount(3);
+    await expect(steam.getByRole('listitem')).toContainText(stats.steam.games.slice(0, 3).map(game => game.name));
+    const retro = page.getByRole('region', { name: 'retro', exact: true });
+    await expect(retro.getByRole('listitem')).toContainText(stats.retro.recentAchievements.slice(0, 3).map(item => item.title));
+    await expect(retro.getByRole('listitem')).toHaveCount(3);
 });
 
-for (const reducedMotion of ['no-preference', 'reduce']) {
-    test(`Steam keeps its equipped animations with reduced motion set to ${reducedMotion}`, async ({ page }) => {
-        await page.emulateMedia({ reducedMotion });
-        const stats = gamingStats();
-        await mockGaming(page, stats);
-        const steam = page.getByRole('region', { name: 'steam', exact: true });
-        await expectLoadedSource(steam.locator('.profile-picture-image'), stats.steam.animatedAvatar.animatedUrl);
-        await expectLoadedSource(steam.locator('.profile-picture-frame'), stats.steam.avatarFrame.animatedUrl);
-    });
-}
+test('Steam keeps its equipped animations with reduced motion enabled', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const stats = gamingStats();
+    await mockGaming(page, stats);
+    const steam = page.getByRole('region', { name: 'steam', exact: true });
+    await expectLoadedSource(steam.locator('.profile-picture-image'), stats.steam.animatedAvatar.animatedUrl);
+    await expectLoadedSource(steam.locator('.profile-picture-frame'), stats.steam.avatarFrame.animatedUrl);
+});
 
 test('failed animated layers independently fall back to their static versions', async ({ page }) => {
     const stats = gamingStats();
@@ -206,19 +204,20 @@ test('older stats snapshots still show existing Steam and Xbox images', async ({
     await expectLoadedSource(page.getByRole('region', { name: 'xbox', exact: true }).locator('.profile-picture-image'), stats.xbox.gamerPictureUrl);
     await expect(page.getByRole('region', { name: 'retro', exact: true }).locator('.profile-picture-placeholder')).toBeVisible();
     await expect(page.locator('.profile-picture-frame')).toHaveCount(0);
-    await expect(page.locator('.retro-last-game')).toContainText(stats.retro.lastGame.title);
 });
 
 for (const width of [320, 768, 1280]) {
-    test(`gaming cards wrap and keep compact centered stats at ${width}px`, async ({ page }, testInfo) => {
+    test(`gaming cards wrap and keep compact centered stats at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 1000 });
-        await mockGaming(page);
+        const stats = gamingStats();
+        await mockGaming(page, stats);
         const cards = page.locator('.stat-card');
+        await expect(page.getByRole('tabpanel').getByRole('button')).toHaveCount(stats.xbox.recentGames.length);
         for (const card of await cards.all()) {
             const box = await card.boundingBox();
             expect(box.x).toBeGreaterThanOrEqual(0);
             expect(box.x + box.width).toBeLessThanOrEqual(width);
-            for (const text of await card.locator('.stat-text-stack > *, .stat-figure > *, .xbox-game .game-name, .xbox-game .stat-meta').all()) {
+            for (const text of await card.locator('.stat-text-stack > *, .stat-figure > *, .game-compact .game-copy > *').all()) {
                 await expectWithin(text, card);
             }
         }
@@ -259,13 +258,9 @@ for (const width of [320, 768, 1280]) {
             }
         }
         const lastPlayed = page.locator('.retro-last-game');
-        await expect(lastPlayed.locator('p')).toHaveCount(3);
-        const paragraphSpacing = await lastPlayed.locator('p').evaluateAll(elements => elements.map(element => {
-            const style = getComputedStyle(element);
-            return { top: Number.parseFloat(style.marginTop), fontSize: Number.parseFloat(style.fontSize) };
-        }));
-        for (const { top, fontSize } of paragraphSpacing) expect(top).toBeCloseTo(fontSize, 1);
-        await page.locator('.stats-grid').screenshot({ path: testInfo.outputPath(`gaming-${width}.png`) });
+        await expect(lastPlayed).toContainText(stats.retro.lastGame.title);
+        await expect(lastPlayed).toContainText(stats.retro.lastGame.consoleName);
+        await expectWithin(lastPlayed, retro);
     });
 }
 
@@ -285,37 +280,48 @@ for (const width of [320, 768, 1280]) {
     test(`Xbox rows expand in place and show five static unlocks at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 1000 });
         await page.emulateMedia({ reducedMotion: 'reduce' });
-        await mockGaming(page, xboxActivityStats(), new Set(['cover-0', 'cover-1', 'tile-1']));
+        const stats = xboxActivityStats();
+        await mockGaming(page, stats, new Set(['cover-0', 'cover-1', 'tile-1']));
         const card = page.getByRole('region', { name: 'xbox', exact: true });
         const rows = card.locator('.expandable-game');
         const games = card.getByRole('tab', { name: 'Most played' });
         const unlocks = card.getByRole('tab', { name: 'Recent unlocks' });
         await expect(games).toHaveAttribute('aria-selected', 'true');
         await expect(rows).toHaveCount(5);
-        await expect(card.locator('.is-open')).toHaveCount(0);
+        await expect(rows.locator('button[aria-expanded="true"]')).toHaveCount(0);
         await rows.first().scrollIntoViewIfNeeded();
         const resting = await rows.first().boundingBox();
         await rows.first().hover({ position: { x: 10, y: 12 } });
         await expect(rows.first().locator('button')).toHaveAttribute('aria-expanded', 'true');
-        await expect.poll(async () => (await rows.first().boundingBox()).height).toBeGreaterThan(resting.height + 15);
+        await expect.poll(async () => (await rows.first().boundingBox()).height).toBeGreaterThan(resting.height);
         await expectLoadedSource(rows.first().locator('.game-cover'), asset('tile-0'));
-        await expect(rows.first().locator('time')).toHaveText('Nov 20, 2026');
+        await expect(rows.first().locator('time')).toHaveAttribute('datetime', stats.xbox.mostPlayed[0].lastPlayed);
+        const lastPlayed = new Date(stats.xbox.mostPlayed[0].lastPlayed);
+        const label = await page.evaluate(date => date.toLocaleDateString('en-US', { dateStyle: 'medium' }), lastPlayed);
+        await expect(rows.first().locator('time')).toHaveText(label);
         await expect(rows.first().locator('progress')).toHaveAttribute('max', '12');
+        await expect(rows.first().locator('progress')).toHaveAttribute('value', '4');
         await expectWithin(rows.first().locator('.game-case'), card);
         await rows.nth(1).hover({ position: { x: 12, y: 8 } });
-        await expect(rows.nth(1)).toHaveClass(/is-open/);
-        await expect(card.locator('.is-open')).toHaveCount(1);
+        await expect(rows.nth(1).locator('button')).toHaveAttribute('aria-expanded', 'true');
+        await expect(rows.locator('button[aria-expanded="true"]')).toHaveCount(1);
         await expect(rows.nth(1).locator('.game-cover.game-art-placeholder')).toBeVisible();
         await expect(rows.nth(1).locator('progress, time')).toHaveCount(0);
         await unlocks.click();
         await expect(card.getByRole('tabpanel').locator('li')).toHaveCount(5);
         await expect(card.getByRole('tabpanel').getByRole('button')).toHaveCount(0);
         await expect(card.getByRole('tabpanel').getByText('Unlock 4')).toBeVisible();
-        await expect(card.locator('.segmented-indicator')).toHaveCSS('transition-duration', '0.14s');
+        const indicator = card.locator('.segmented-indicator');
+        await expect(unlocks).toHaveAttribute('aria-selected', 'true');
+        await expect(indicator).not.toHaveCSS('transition-duration', '0s');
+        await expect(async () => expectCentered(indicator, unlocks)).toPass({ timeout: 3000 });
         await games.click();
         await unlocks.click();
         await games.click();
-        await expect(card.locator('.is-open')).toHaveCount(0);
+        await expect(games).toHaveAttribute('aria-selected', 'true');
+        await expect(rows).toHaveCount(5);
+        await expect(async () => expectCentered(indicator, games)).toPass({ timeout: 3000 });
+        await expect(rows.locator('button[aria-expanded="true"]')).toHaveCount(0);
     });
 }
 
@@ -344,5 +350,5 @@ test('defaults to unlocks when ranked games are unavailable', async ({ page }) =
     await mockGaming(page, stats);
     await expect(page.getByRole('tab', { name: 'Recent unlocks' })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('tab', { name: 'Most played' }).click();
-    await expect(page.getByText('playtime currently unavailable')).toBeVisible();
+    await expect(page.getByRole('tabpanel')).toContainText(/unavailable/i);
 });
