@@ -13,7 +13,7 @@
     "games": [
       {
         "name": "The Witcher 3: Wild Hunt — Remastered",
-        "playtime_forever": 20727,
+        "playtime_forever": 20732,
         "icon": "https://media.steampowered.com/steamcommunity/public/images/apps/292030/7b52d11edee478d652ef4e7103e00644bed2c74c.jpg"
       },
       {
@@ -68,13 +68,13 @@
     "gamertag": "grooovyKyle",
     "gamerscore": 33629,
     "gamerPictureUrl": "https://images-eds-ssl.xboxlive.com/image?url=wHwbXKif8cus8csoZ03RW_ES.ojiJijNBGRVUbTnZKvlHqqbdJfZWiFtiClZ7rrQjjuuYohkY47xC6xY_khj_OihSKAG0gHTcu.NaVyAbapFdweePsDhfMkHEkOM0vOtNbnwnZjOPhgkiGQRIiBi5a06VZkFM5b3DkXT1PlIN6OCqbtLSjBB2mjsaD4RP3uF&format=png",
-    "lastFetchedAt": "2026-12-22T06:06:02.357Z",
+    "lastFetchedAt": "2026-12-23T05:29:28.860Z",
     "fromCache": false,
     "mostPlayed": [
       {
         "titleId": "1828326430",
         "title": "Minecraft",
-        "playtimeMinutes": 120765,
+        "playtimeMinutes": 120836,
         "lastPlayed": null,
         "unlocked": 76,
         "total": 134,
@@ -218,5 +218,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-22T06:06:02.357Z"
+  "lastUpdated": "2026-12-23T05:29:28.860Z"
 }
