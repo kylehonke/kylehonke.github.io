@@ -1,5 +1,5 @@
 import { test, expect } from 'playwright/test';
-import { routes, notFoundRoute, pageTitle, canonicalUrl, isIndexable } from '../src/routes.js';
+import { SITE_URL, routes, notFoundRoute, pageTitle, canonicalUrl, isIndexable } from '../src/routes.js';
 
 async function expectMetadata(page, route) {
     await expect(page).toHaveTitle(pageTitle(route));
@@ -17,14 +17,15 @@ async function expectMetadata(page, route) {
         await expect(tags).toHaveCount(value === null ? 0 : 1);
         if (value !== null) await expect(tags).toHaveAttribute(attribute, value);
     }
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://kylehonke.github.io/og-image.png');
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', SITE_URL + '/og-image.png');
 }
 
 const home = routes.find(route => route.path === '/');
+const experience = routes.find(route => route.path === '/experience');
 const about = routes.find(route => route.path === '/about');
 const storm = routes.find(route => route.path === '/extras/storm');
 
-for (const start of [storm, about]) {
+for (const start of [storm, about, experience]) {
     test(`${start.title} → Home → back → forward`, async ({ page }) => {
         await page.goto(`${start.path}/`);
         await expectMetadata(page, start);
@@ -77,12 +78,19 @@ test('empty description replaces stale content and repeated synchronization dedu
     await expectMetadata(page, home);
 });
 
-for (const route of [...routes, notFoundRoute]) {
-    test(`static HTML metadata: ${route.path}`, async ({ browser }) => {
-        const context = await browser.newContext({ javaScriptEnabled: false });
-        const page = await context.newPage();
-        await page.goto(`http://127.0.0.1:4173${route === notFoundRoute ? '/404.html' : route.path === '/' ? '/' : `${route.path}/`}`);
-        await expectMetadata(page, route);
-        await context.close();
-    });
-}
+test('the sitemap contains each indexable route once and excludes hidden and noindex pages', async ({ request }) => {
+    const response = await request.get('/sitemap.xml');
+    expect(response.ok()).toBe(true);
+    const locations = [...(await response.text()).matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map(match => match[1]);
+    expect(locations.sort()).toEqual(routes.filter(route => !route.hidden && !route.noindex).map(canonicalUrl).sort());
+});
+
+test.describe('static HTML metadata', () => {
+    test.use({ javaScriptEnabled: false });
+    for (const route of [...routes, notFoundRoute]) {
+        test(route.path, async ({ page }) => {
+            await page.goto(route === notFoundRoute ? '/404.html' : route.path === '/' ? '/' : `${route.path}/`);
+            await expectMetadata(page, route);
+        });
+    }
+});

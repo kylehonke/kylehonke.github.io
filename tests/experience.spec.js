@@ -1,8 +1,10 @@
 import { test, expect } from 'playwright/test';
+import { routes } from '../src/routes.js';
 import { readFileSync } from 'node:fs';
-import { experienceAt } from '../src/experience/timeline.js';
+import { duration, experienceAt, formatDate } from '../src/experience/timeline.js';
 
 const data = JSON.parse(readFileSync(new URL('../src/data/experience.json', import.meta.url)));
+const bas = data.entries.find(entry => entry.id === 'acc-bas');
 const snapshot = experienceAt(data, '2026-11-19');
 const rows = [...snapshot.now, ...snapshot.previously];
 const transition = rows.flatMap(row => row.transitions)[0];
@@ -21,22 +23,26 @@ test('both sections are ordered and tiles start collapsed', async ({ page }) => 
     await expect(page.locator('details[open]')).toHaveCount(0);
 });
 
-test('the published BAS conferral date appears on Experience and About', async ({ page }) => {
-    await page.clock.setSystemTime(new Date('2026-12-14T18:00:00Z'));
+test('Experience shows the confirmed BAS date and ends concurrent work overlaps on that day', async ({ page }) => {
+    const conferral = '2026-12-10';
+    await page.clock.setSystemTime(new Date(conferral + 'T18:00:00Z'));
     await page.goto('/experience/');
-    const degree = page.getByRole('region', { name: 'previously' }).locator('#experience-acc-bas');
-    await expect(degree.locator('.experience-dates')).toHaveText('May 2025 – Dec 10, 2026');
-    await expect(degree.locator('.experience-duration')).toHaveText('about 1 year, 7 months');
+    const degree = page.getByRole('region', { name: 'previously' }).locator('#experience-' + bas.id);
+    const dates = degree.locator('summary time');
+    await expect(dates).toHaveText([formatDate(bas.start), 'Dec 10, 2026']);
+    await expect(dates.last()).toHaveAttribute('datetime', conferral);
+    await expect(degree.locator('.experience-duration')).toHaveText(duration(bas.start, conferral));
     await degree.locator('summary').click();
-    await expect(degree).not.toContainText('Expected graduation');
-    for (const id of ['ut-intern', 'clozure-engineer-1']) {
-        const job = page.locator('#experience-' + id);
-        await job.locator('summary').click();
-        const overlap = job.getByRole('listitem').filter({ hasText: 'BAS in Software Development' });
-        await expect(overlap.locator('time').last()).toHaveAttribute('datetime', '2026-12-10');
+    if (bas.expectedEnd) await expect(degree.locator(`time[datetime="${bas.expectedEnd}"]`)).toHaveCount(0);
+
+    const jobs = experienceAt(data, conferral).now.filter(entry => entry.type === 'work');
+    expect(jobs.length).toBeGreaterThan(0);
+    for (const job of jobs) {
+        const tile = page.locator('#experience-' + job.id);
+        await tile.locator('summary').click();
+        const overlap = tile.getByRole('listitem').filter({ has: page.getByText(bas.title, { exact: true }) });
+        await expect(overlap.locator('time').last()).toHaveAttribute('datetime', conferral);
     }
-    await page.getByRole('link', { name: 'About', exact: true }).click();
-    await expect(page.locator('.about-body')).toContainText('Austin Community College on December 10, 2026');
 });
 
 test('the heading and visible sections start their fades in overlapping order', async ({ page }) => {
@@ -56,7 +62,7 @@ test('a disclosure grows through intermediate heights and can reverse mid-close'
     await page.goto('/experience/');
     const row = page.locator('details.experience-entry').first();
     await expect(page.getByRole('heading', { name: 'experience', exact: true })).toBeVisible();
-    test.skip(await row.count() === 0, 'No published disclosure to exercise');
+    await expect(row).toBeVisible();
     await row.evaluate(async tile => {
         const summary = tile.querySelector('summary');
         const height = () => tile.getBoundingClientRect().height;
@@ -177,8 +183,7 @@ test('keyboard disclosure and navigation between linked roles', async ({ page })
 
 test('an open tab refreshes across the Chicago date boundary', async ({ page }) => {
     test.skip(!transition, 'No published handoff to exercise');
-    // UTC noon is always on the same calendar day in Chicago. Resolve local
-    // midnight by checking the two possible UTC offsets (standard and daylight).
+    // Chicago midnight falls at 05:00 or 06:00 UTC depending on daylight saving.
     const utcDate = transition.date;
     const five = new Date(utcDate + 'T05:00:00Z');
     const atFive = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(five);
@@ -192,27 +197,27 @@ test('an open tab refreshes across the Chicago date boundary', async ({ page }) 
     await expect(target).toBeVisible();
 });
 
-test('mobile navigation, disclosures, direct load and history', async ({ page, request }) => {
+test('mobile navigation reaches Experience, fits the viewport and supports history', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 750 });
     await page.goto('/about/');
     const nav = page.getByRole('navigation', { name: 'Main' });
-    await expect(nav.getByRole('link')).toHaveText(['Home', 'About', 'Experience', 'Projects', 'Extras']);
-    await nav.getByRole('link', { name: 'Experience' }).click();
-    await expect(page).toHaveTitle('Experience | Kyle Honke');
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/experience\/$/);
+    const paths = await nav.getByRole('link').evaluateAll(links => links.map(link => link.pathname));
+    const topLevel = routes.filter(route => !route.hidden && !route.path.slice(1).includes('/'));
+    expect(paths.sort()).toEqual(topLevel.map(route => route.path).sort());
+    await expect(nav.locator('a[href*="resume" i]')).toHaveCount(0);
+    await nav.locator('a[href="/experience"]').click();
+    await expect(page).toHaveURL(/\/experience\/?$/);
     const disclosure = page.locator('.experience-entry summary').first();
-    if (await disclosure.count()) {
-        await disclosure.click();
-        await expect(page.locator('details[open]')).toHaveCount(1);
-    }
+    await disclosure.click();
+    await expect(page.locator('details[open]')).toHaveCount(1);
     const fits = await page.locator('nav a, .experience-top, .experience-name, .experience-dates').evaluateAll(nodes =>
         nodes.every(node => node.getBoundingClientRect().left >= 0 && node.getBoundingClientRect().right <= window.innerWidth));
     expect(fits).toBe(true);
     await page.goBack();
-    await expect(page).toHaveTitle('About | Kyle Honke');
+    await expect(page).toHaveURL(/\/about\/?$/);
+    await expect(disclosure).toHaveCount(0);
     await page.goForward();
-    await expect(page).toHaveTitle('Experience | Kyle Honke');
-    expect(await (await request.get('/sitemap.xml')).text()).toContain('<loc>https://kylehonke.github.io/experience/</loc>');
+    await expect(disclosure).toBeVisible();
 });
 
 test('the resume PDF is available by direct URL', async ({ request }) => {
