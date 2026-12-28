@@ -74,6 +74,21 @@ async function expectCentered(element, container) {
     expect(Math.abs(midpoint(elementBox) - midpoint(containerBox))).toBeLessThanOrEqual(1);
 }
 
+async function expectAlignedAvatars(page) {
+    const centers = new Map();
+    for (const card of await page.locator('.stat-card').all()) {
+        const image = card.locator('.profile-picture-image');
+        await expectCentered(image, card);
+        const box = await image.boundingBox();
+        expect(box.width).toBeCloseTo(88, 1);
+        expect(box.height).toBeCloseTo(88, 1);
+        const row = (await card.boundingBox()).y;
+        const center = box.y + box.height / 2;
+        if (!centers.has(row)) centers.set(row, center);
+        expect(Math.abs(center - centers.get(row))).toBeLessThanOrEqual(1);
+    }
+}
+
 async function expectTextCentered(element, container) {
     const [textBox, containerBox] = await Promise.all([
         element.evaluate(node => {
@@ -175,6 +190,7 @@ test('failed frame layers leave the avatar and reserved layout intact', async ({
     const after = await steam.locator('.profile-picture-stage').boundingBox();
     expect(after.width).toBeCloseTo(before.width, 1);
     expect(after.height).toBeCloseTo(before.height, 1);
+    await expectAlignedAvatars(page);
 });
 
 test('missing or broken pictures produce stable placeholders without broken frames', async ({ page }) => {
@@ -204,14 +220,20 @@ test('older stats snapshots still show existing Steam and Xbox images', async ({
     await expectLoadedSource(page.getByRole('region', { name: 'xbox', exact: true }).locator('.profile-picture-image'), stats.xbox.gamerPictureUrl);
     await expect(page.getByRole('region', { name: 'retro', exact: true }).locator('.profile-picture-placeholder')).toBeVisible();
     await expect(page.locator('.profile-picture-frame')).toHaveCount(0);
+    await expectAlignedAvatars(page);
 });
 
-for (const width of [320, 768, 1280]) {
+for (const width of [320, 688, 768, 1280]) {
     test(`gaming cards wrap and keep compact centered stats at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 1000 });
         const stats = gamingStats();
+        stats.nintendo = { totalPlaytimeMinutes: 3676, mostPlayed: [{ titleId: '1', title: 'Stray', playtimeMinutes: 162 }] };
         await mockGaming(page, stats);
         const cards = page.locator('.stat-card');
+        await expectAlignedAvatars(page);
+        if (width === 320) {
+            await expect(page.getByRole('region', { name: 'nintendo' }).locator('.profile-picture')).toHaveCSS('height', '88px');
+        }
         await expect(page.getByRole('region', { name: 'xbox' }).getByRole('tabpanel').getByRole('button')).toHaveCount(stats.xbox.recentGames.length);
         for (const card of await cards.all()) {
             const box = await card.boundingBox();
@@ -361,7 +383,7 @@ for (const width of [320, 1280]) {
             titleId: String(i), title: i ? 'Title ' + i : 'A very long Nintendo Switch title that needs room to wrap',
             icon: asset('nintendo-' + i), playtimeMinutes: 165 - i, lastPlayed: '2026-12-' + (21 + i),
         }));
-        stats.nintendo = { mostPlayed: titles, recents: [...titles].reverse() };
+        stats.nintendo = { totalPlaytimeMinutes: 3676, mostPlayed: titles, recents: [...titles].reverse() };
         await mockGaming(page, stats, new Set(['nintendo-1']));
         const card = page.getByRole('region', { name: 'nintendo' });
         const xbox = page.getByRole('region', { name: 'xbox' });
@@ -369,6 +391,10 @@ for (const width of [320, 1280]) {
         await expect(card.locator('.stat-card-header + .profile-picture:not(.profile-picture--round) img')).toHaveAttribute(
             'src', '/assets/gaming/nintendo/groovy-nintendo-pfp-1.webp');
         await expect.poll(() => card.locator('.profile-picture-image').evaluate(image => image.naturalWidth)).toBe(512);
+        const figure = card.locator('.profile-picture + .stat-figure');
+        await expect(figure.locator('p')).toHaveText('62');
+        await expect(figure.locator('span')).toHaveText('hours played');
+        await expectCentered(figure, card);
         await expect(card.getByRole('tab', { name: 'Most played' })).toHaveAttribute('aria-selected', 'true');
         const panel = card.getByRole('tabpanel');
         const rows = panel.getByRole('listitem');
@@ -379,6 +405,7 @@ for (const width of [320, 1280]) {
         await expectWithin(rows.first().locator('.game-name'), card);
         await expect(panel.getByRole('button')).toHaveCount(0);
         await card.getByRole('tab', { name: 'Recents' }).click();
+        await expect(figure.locator('p')).toHaveText('62');
         await expect(rows).toHaveCount(5);
         await expect(rows.first()).toContainText('Title 5');
         await expect(rows.first().locator('.stat-meta')).toHaveText('Last Played: 12/26/2026');
@@ -396,7 +423,20 @@ test('a short Nintendo list without dates needs no tabs or filler rows', async (
     stats.nintendo = { mostPlayed: [{ titleId: '1', title: 'Stray', playtimeMinutes: 150 }], recents: [] };
     await mockGaming(page, stats);
     const card = page.getByRole('region', { name: 'nintendo' });
+    await expect(card.locator('.stat-figure p')).toHaveText('---');
     await expect(card.getByRole('tab')).toHaveCount(0);
     await expect(card.getByRole('listitem')).toHaveCount(1);
     await expect(card).toContainText('2h 30m');
+});
+
+test('Nintendo rounds the total up only for partial hours', async ({ page }) => {
+    const stats = gamingStats();
+    stats.nintendo = { recents: [{ titleId: '1', title: 'Stray', lastPlayed: '2026-12-25' }] };
+    await mockGaming(page, stats);
+    const value = page.getByRole('region', { name: 'nintendo' }).locator('.stat-figure p');
+    for (const [minutes, hours] of [[0, '0'], [1, '1'], [60, '1'], [61, '2']]) {
+        stats.nintendo.totalPlaytimeMinutes = minutes;
+        await page.reload();
+        await expect(value).toHaveText(hours);
+    }
 });

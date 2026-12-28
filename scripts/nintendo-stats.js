@@ -125,6 +125,16 @@ export function mergeHistory(previous, rows) {
     return validateHistory({ version: 1, games: sorted });
 }
 
+// The merged history has one lifetime counter per title, including older systems.
+export function totalPlaytimeMinutes(history, previous) {
+    let minutes = null;
+    for (const { playtimeMinutes } of history.games) {
+        if (playtimeMinutes !== null) minutes = (minutes ?? 0) + playtimeMinutes;
+    }
+    check(minutes === null || validMinutes(minutes));
+    return validMinutes(previous) ? Math.max(previous, minutes ?? 0) : minutes;
+}
+
 export function rankGames(history) {
     const games = history.games.filter(({ minutesByPlatform }) => 'HAC' in minutesByPlatform || 'BEE' in minutesByPlatform);
     const mostPlayed = games.filter(game => game.playtimeMinutes !== null)

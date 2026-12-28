@@ -95,9 +95,13 @@ const RetroCard = ({ retro }) => {
 
 const NintendoCard = ({ nintendo }) => {
     if (!nintendo?.mostPlayed?.length && !nintendo?.recents?.length) return null;
+    const minutes = nintendo.totalPlaytimeMinutes;
+    const hours = Number.isSafeInteger(minutes) && minutes >= 0 ? Math.ceil(minutes / 60).toLocaleString('en-US') : '---';
+
     return (
         <StatCard title="nintendo" action={<span className="stat-tag">@groovy</span>}>
             <ProfilePicture src="/assets/gaming/nintendo/groovy-nintendo-pfp-1.webp" alt="Nintendo profile picture" />
+            <StatFigure value={hours} label="hours played" />
             <NintendoActivity nintendo={nintendo} />
         </StatCard>
     );
