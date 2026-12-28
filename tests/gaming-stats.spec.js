@@ -1,4 +1,6 @@
 import { test, expect } from 'playwright/test';
+import { mergeHistory, normalizeHistory, rankGames, validateImport } from '../scripts/nintendo-stats.js';
+import { newLogin, exchangeCallback } from '../scripts/setup-nintendo.js';
 import { execFile } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -27,7 +29,7 @@ function removeTemporaryDirectory(directory) {
     return rm(cleanupTarget, { recursive: true, force: true });
 }
 
-async function runStats({ replies = {}, previous = null, twice = false, xbox = false } = {}) {
+async function runStats({ history = { version: 1, games: [] }, imported, replies = {}, previous = null, twice = false, xbox = false } = {}) {
     const directory = await mkdtemp(join(tmpdir(), 'portfolio-gaming-stats-'));
     try {
         await mkdir(join(directory, 'scripts'));
@@ -36,7 +38,13 @@ async function runStats({ replies = {}, previous = null, twice = false, xbox = f
         const output = join(directory, 'public', 'stats.json');
         const mock = join(directory, 'mock-fetch.mjs');
         await copyFile(new URL('../scripts/fetch-stats.js', import.meta.url), script);
-        await copyFile(new URL('../scripts/xbox-stats.js', import.meta.url), join(directory, 'scripts', 'xbox-stats.js'));
+        for (const file of ['xbox-stats.js', 'publish-nintendo.js', 'nintendo-stats.js']) {
+            await copyFile(new URL('../scripts/' + file, import.meta.url), join(directory, 'scripts', file));
+        }
+        const archive = join(directory, 'public', 'nintendo-full-history.json');
+        const input = join(directory, 'import.json');
+        await writeFile(archive, JSON.stringify(history));
+        if (imported) await writeFile(input, JSON.stringify(imported));
         await writeFile(join(directory, 'package.json'), JSON.stringify({ type: 'module' }));
         if (previous) await writeFile(output, JSON.stringify(previous));
         await writeFile(join(directory, 'replies.json'), JSON.stringify({
@@ -54,10 +62,13 @@ async function runStats({ replies = {}, previous = null, twice = false, xbox = f
         await writeFile(mock, `
             import { readFile } from 'node:fs/promises';
             const replies = JSON.parse(await readFile(new URL('./replies.json', import.meta.url), 'utf8'));
-            globalThis.fetch = async input => {
+            globalThis.fetch = async (input, options) => {
                 const url = new URL(input);
                 const reply = replies[url.pathname + url.search] ?? replies[url.pathname];
                 if (!reply || reply.reject) throw new Error('Mock request failed');
+                if (reply.image && options.redirect === 'error' && options.credentials === 'omit') {
+                    return new Response(Buffer.from(reply.image, 'base64'), { headers: reply.headers });
+                }
                 return { ok: !reply.status || reply.status === 200, status: reply.status || 200, json: async () => reply.body };
             };
         `);
@@ -66,6 +77,7 @@ async function runStats({ replies = {}, previous = null, twice = false, xbox = f
             timeout: 10000,
             env: {
                 ...process.env,
+                NINTENDO_IMPORT: imported ? input : '',
                 STEAM_API_KEY: 'test-steam-key', STEAM_ID: '123',
                 XBOX_GAMERTAG: previous?.xbox?.gamertag ?? 'testPlayer',
                 XBOX_API_KEY: xbox ? 'test-key' : '', XBOX_XUID: xbox ? '123' : '',
@@ -74,7 +86,7 @@ async function runStats({ replies = {}, previous = null, twice = false, xbox = f
         };
         await runNode(process.execPath, ['--import', pathToFileURL(mock).href, script], options);
         const contents = await readFile(output, 'utf8');
-        if (!twice) return { stats: JSON.parse(contents) };
+        if (!twice) return { stats: JSON.parse(contents), history: JSON.parse(await readFile(archive, 'utf8')) };
 
         // An old modification time proves the second run skipped writing, without relying on timing.
         const unchangedTime = new Date('2000-01-01T00:00:00.000Z');
@@ -241,4 +253,140 @@ test('unrecognized profile and activity payloads preserve a legacy snapshot', as
     expect(stats.xbox).toMatchObject({ gamertag: 'Saved', gamerscore: 100, gamerPictureUrl: 'https://images.example.test/old',
         recentGames: [{ title: 'Older title', titleId: '11', playtimeMinutes: null }, { title: 'Second title' }], fromCache: true });
     expect(stats.xbox).not.toHaveProperty('mostPlayed');
+});
+
+const titleId = n => String(n).padStart(16, '0');
+const titleArt = 'https://atum-img-lp1.cdn.nintendo.net/i/c/7940af948bd045588c7fbff208495401_256';
+const game = (n, fields = {}) => ({
+    titleId: titleId(n), titleName: 'Title ' + n, platform: 'BEE',
+    totalPlayedMinutes: n * 60, lastPlayedAt: '2026-12-' + (30 - n), ...fields,
+});
+const importedGames = (...games) => normalizeHistory({ playHistories: games });
+const emptyHistory = { version: 1, games: [] };
+
+test('only visible lifetime totals and date-level recency reach the Nintendo import', () => {
+    const rows = normalizeHistory({
+        playHistories: [
+            game(1, { lastPlayedAt: '2026-12-26T01:50:00Z', imageUrl: titleArt + '?token=private' }),
+            game(2, { lastPlayedAt: '2026-12-25T23:00:00-06:00', imageUrl: titleArt, account: 'private' }),
+            game(3, { lastPlayedAt: '2026-12-16', lastUpdatedAt: '2026-12-17', totalPlayedMinutes: 165 }),
+            game(4), game(5), game(6, { isHidden: true }),
+        ],
+        recentPlayHistories: [{ dailyPlayHistories: [game(3, { totalPlayedMinutes: 999 })] }],
+        hiddenTitleList: [titleId(4), { titleId: titleId(5) }],
+    });
+    expect(rows.map(row => row.title)).toEqual(['Title 2', 'Title 1', 'Title 3']);
+    expect(rows.map(row => row.lastPlayed)).toEqual(['2026-12-25', '2026-12-25', '2026-12-16']);
+    expect(rows[2].playtimeMinutes).toBe(165);
+    expect(rows[1].imageUrl).toBeNull();
+    expect(rows[0].imageUrl).toBe(titleArt);
+    expect(JSON.stringify(rows)).not.toMatch(/private|T01:50/);
+    const history = mergeHistory(emptyHistory, rows);
+    expect(rankGames(mergeHistory(history, [])).recents.map(g => g.title)).toEqual(rows.map(g => g.title));
+});
+
+test('merging retains omitted games, zeroes and independent fields without double-counting duplicates', () => {
+    const first = mergeHistory(emptyHistory, importedGames(
+        game(1, { platform: undefined, deviceType: 'HAC' }), game(2, { platform: 'CTR' }),
+        game(3, { lastPlayedAt: null, totalPlayedMinutes: 0 }), game(4, { totalPlayedMinutes: null }),
+    ));
+    const rows = importedGames(game(1, { titleName: 'Updated', totalPlayedMinutes: 95 }),
+        game(1, { titleName: 'Updated', totalPlayedMinutes: 70 }),
+        game(1, { platform: 'HAC', totalPlayedMinutes: 12, lastPlayedAt: '2026-11-12' }));
+    const merged = mergeHistory(first, rows);
+    expect(merged.games).toHaveLength(4);
+    expect(merged.games[0]).toMatchObject({ title: 'Updated', minutesByPlatform: { HAC: 60, BEE: 95 },
+        playtimeMinutes: 95, lastPlayed: '2026-12-29' });
+    expect(mergeHistory(merged, rows)).toEqual(merged);
+    expect(mergeHistory(merged, [])).toEqual(merged);
+    expect(rankGames(merged).mostPlayed.map(g => g.playtimeMinutes)).toEqual([95, 0]);
+    expect(rankGames(merged).recents.map(g => g.title)).toEqual(['Updated', 'Title 4']);
+});
+
+test('an off-card update persists in history while both top fives and stats.json remain identical', async () => {
+    const rows = importedGames(...Array.from({ length: 12 }, (_, i) => game(i + 1)));
+    const first = await runStats({ imported: rows });
+    expect(first.stats.nintendo.mostPlayed.map(g => g.title)).toEqual([12, 11, 10, 9, 8].map(n => 'Title ' + n));
+    expect(first.stats.nintendo.recents.map(g => g.title)).toEqual([1, 2, 3, 4, 5].map(n => 'Title ' + n));
+    const update = importedGames(game(6, { totalPlayedMinutes: 380 }));
+    const next = await runStats({ previous: first.stats, history: first.history, imported: update });
+    expect(next.history.games).toHaveLength(12);
+    expect(next.history.games.find(g => g.titleId === titleId(6)).playtimeMinutes).toBe(380);
+    expect(next.stats).toEqual(first.stats);
+    const recovered = await runStats({ history: next.history });
+    expect(recovered.stats.nintendo).toEqual(first.stats.nintendo);
+});
+
+test('invalid archives and untrusted artifacts cannot replace saved Nintendo stats', async () => {
+    const rows = importedGames(game(1));
+    const first = await runStats({ imported: rows });
+    const broken = { version: 1, games: [{ titleId: 'missing counters' }] };
+    const fallback = await runStats({ history: broken, previous: first.stats, imported: importedGames(game(2)) });
+    expect(fallback.history).toEqual(broken);
+    expect(fallback.stats.nintendo).toEqual(first.stats.nintendo);
+    for (const fields of [{ titleId: '../escape' }, { imageUrl: titleArt + '?private' }, { accountId: 'private' },
+        { platform: '__proto__' }, { lastPlayed: '2026-02-30' }, { playtimeMinutes: -5 }]) {
+        expect(() => validateImport([{ ...rows[0], ...fields }])).toThrow();
+    }
+    const bad = await runStats({ history: first.history, imported: [{ ...rows[0], titleId: '../escape' }] });
+    expect(bad.stats.nintendo).toEqual(first.stats.nintendo);
+});
+
+test('local setup rejects wrong login state and untrusted callback destinations before exchange', async () => {
+    const login = newLogin();
+    const redirect = new URL(login.url).searchParams.get('redirect_uri');
+    expect(login.url).not.toContain(login.verifier);
+    await expect(exchangeCallback(redirect + '#state=bad&session_token_code=secret', login)).rejects.toThrow();
+    await expect(exchangeCallback('https://example.com/#state=' + login.state + '&session_token_code=x', login)).rejects.toThrow();
+});
+
+test('the isolated collector handles success and expired sessions without logging credentials', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'portfolio-gaming-stats-'));
+    try {
+        const script = resolve('scripts/fetch-nintendo.js');
+        const mock = join(dir, 'mock.mjs');
+        const output = join(dir, 'nintendo.json');
+        await writeFile(mock, `
+            import assert from 'node:assert/strict';
+            globalThis.fetch = async (url, options) => {
+                assert.equal(options.redirect, 'error');
+                if (url.endsWith('/api/token')) {
+                    assert.equal(JSON.parse(options.body).session_token, 'secret-session');
+                    if (process.env.EXPIRED) return Response.json({ error: 'secret-session' }, { status: 400 });
+                    return Response.json({ access_token: 'secret-access', id_token: 'secret-id' });
+                }
+                assert.equal(url, 'https://app-api.znej.nintendo.com/api/v2.0/users/me/play_histories');
+                assert.equal(options.headers.Authorization, 'Bearer secret-access');
+                return Response.json({ playHistories: [${JSON.stringify(game(1))}], accountId: 'secret-account' });
+            };
+        `);
+        const run = expired => runNode(process.execPath, ['--import', pathToFileURL(mock).href, script, output], {
+            env: { ...process.env, GITHUB_ACTIONS: 'false', NINTENDO_SESSION_TOKEN: 'secret-session', EXPIRED: expired },
+        });
+        const failed = await run('true').catch(error => error);
+        expect(failed.code).toBe(1);
+        expect(failed.stderr).toContain('::warning::Nintendo authorization failed');
+        expect(failed.stdout + failed.stderr).not.toContain('secret-');
+        await expect(stat(output)).rejects.toMatchObject({ code: 'ENOENT' });
+        const { stdout, stderr } = await run('');
+        const contents = await readFile(output, 'utf8');
+        expect(stdout + stderr + contents).not.toContain('secret-');
+        expect(JSON.parse(contents)).toEqual(importedGames(game(1)));
+    } finally {
+        await removeTemporaryDirectory(dir);
+    }
+});
+
+test('only bounded raster art is cached and a missing cover never blocks a ranking', async () => {
+    const image = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    const art = n => titleArt.replace('7940', String(n).padStart(4, '0'));
+    const imported = importedGames(...[1, 2, 3].map(n => game(n, { imageUrl: art(n) })));
+    const { stats } = await runStats({ imported, replies: {
+        [new URL(art(1)).pathname]: { image },
+        [new URL(art(2)).pathname]: { image: Buffer.from('<svg/>').toString('base64') },
+        [new URL(art(3)).pathname]: { image, headers: { 'Content-Length': '5000000' } },
+    } });
+    const icon = '/assets/gaming/nintendo/titles/' + titleId(1) + '.png';
+    expect(stats.nintendo.recents.map(g => g.icon)).toEqual([icon, null, null]);
+    expect(stats.nintendo.mostPlayed.map(g => g.icon)).toEqual([null, null, icon]);
 });

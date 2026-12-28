@@ -56,7 +56,7 @@ async function mockGaming(page, stats = gamingStats(), failedAssets = new Set())
     });
     await page.route('https://fonts.googleapis.com/**', route => route.abort());
     await page.goto('/extras/gaming');
-    await expect(page.locator('.stat-card')).toHaveCount(3);
+    await expect(page.locator('.stat-card')).toHaveCount(stats.nintendo?.mostPlayed?.length || stats.nintendo?.recents?.length ? 4 : 3);
 }
 
 async function expectLoadedSource(image, src) {
@@ -212,7 +212,7 @@ for (const width of [320, 768, 1280]) {
         const stats = gamingStats();
         await mockGaming(page, stats);
         const cards = page.locator('.stat-card');
-        await expect(page.getByRole('tabpanel').getByRole('button')).toHaveCount(stats.xbox.recentGames.length);
+        await expect(page.getByRole('region', { name: 'xbox' }).getByRole('tabpanel').getByRole('button')).toHaveCount(stats.xbox.recentGames.length);
         for (const card of await cards.all()) {
             const box = await card.boundingBox();
             expect(box.x).toBeGreaterThanOrEqual(0);
@@ -348,7 +348,55 @@ test('defaults to unlocks when ranked games are unavailable', async ({ page }) =
     delete stats.xbox.recentGames;
     delete stats.xbox.mostPlayed;
     await mockGaming(page, stats);
-    await expect(page.getByRole('tab', { name: 'Recent unlocks' })).toHaveAttribute('aria-selected', 'true');
-    await page.getByRole('tab', { name: 'Most played' }).click();
-    await expect(page.getByRole('tabpanel')).toContainText(/unavailable/i);
+    await expect(page.getByRole('region', { name: 'xbox' }).getByRole('tab', { name: 'Recent unlocks' })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('region', { name: 'xbox' }).getByRole('tab', { name: 'Most played' }).click();
+    await expect(page.getByRole('region', { name: 'xbox' }).getByRole('tabpanel')).toContainText(/unavailable/i);
+});
+
+for (const width of [320, 1280]) {
+    test(`Nintendo has two independent, static top-five lists at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 1000 });
+        const stats = xboxActivityStats();
+        const titles = Array.from({ length: 6 }, (_, i) => ({
+            titleId: String(i), title: i ? 'Title ' + i : 'A very long Nintendo Switch title that needs room to wrap',
+            icon: asset('nintendo-' + i), playtimeMinutes: 165 - i, lastPlayed: '2026-12-' + (21 + i),
+        }));
+        stats.nintendo = { mostPlayed: titles, recents: [...titles].reverse() };
+        await mockGaming(page, stats, new Set(['nintendo-1']));
+        const card = page.getByRole('region', { name: 'nintendo' });
+        const xbox = page.getByRole('region', { name: 'xbox' });
+        await expect(card.getByText('@groovy')).toBeVisible();
+        await expect(card.locator('.stat-card-header + .profile-picture:not(.profile-picture--round) img')).toHaveAttribute(
+            'src', '/assets/gaming/nintendo/groovy-nintendo-pfp-1.webp');
+        await expect.poll(() => card.locator('.profile-picture-image').evaluate(image => image.naturalWidth)).toBe(512);
+        await expect(card.getByRole('tab', { name: 'Most played' })).toHaveAttribute('aria-selected', 'true');
+        const panel = card.getByRole('tabpanel');
+        const rows = panel.getByRole('listitem');
+        await expect(rows).toHaveCount(5);
+        await expect(rows.first()).toContainText('2h 45m');
+        await expect(rows.first().locator('img')).toHaveCSS('width', '48px');
+        await expect(rows.nth(1).locator('.game-art-placeholder')).toHaveCSS('width', '48px');
+        await expectWithin(rows.first().locator('.game-name'), card);
+        await expect(panel.getByRole('button')).toHaveCount(0);
+        await card.getByRole('tab', { name: 'Recents' }).click();
+        await expect(rows).toHaveCount(5);
+        await expect(rows.first()).toContainText('Title 5');
+        await expect(rows.first().locator('.stat-meta')).toHaveText('Last Played: 12/26/2026');
+        await expect(panel.getByRole('button')).toHaveCount(0);
+        await expect(xbox.getByRole('tab', { name: 'Most played' })).toHaveAttribute('aria-selected', 'true');
+        await xbox.getByRole('tab', { name: 'Recent unlocks' }).click();
+        await expect(card.getByRole('tab', { name: 'Recents' })).toHaveAttribute('aria-selected', 'true');
+        await card.getByRole('tab', { name: 'Recents' }).press('ArrowLeft');
+        await expect(rows.first()).toContainText('2h 45m');
+    });
+}
+
+test('a short Nintendo list without dates needs no tabs or filler rows', async ({ page }) => {
+    const stats = gamingStats();
+    stats.nintendo = { mostPlayed: [{ titleId: '1', title: 'Stray', playtimeMinutes: 150 }], recents: [] };
+    await mockGaming(page, stats);
+    const card = page.getByRole('region', { name: 'nintendo' });
+    await expect(card.getByRole('tab')).toHaveCount(0);
+    await expect(card.getByRole('listitem')).toHaveCount(1);
+    await expect(card).toContainText('2h 30m');
 });

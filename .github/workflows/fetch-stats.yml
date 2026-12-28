@@ -2,25 +2,71 @@ name: Fetch Gaming Stats
 
 on:
   schedule:
-    - cron: '0 0 * * *' # Runs every day at midnight
-  workflow_dispatch:    # Allows manual run button
+    - cron: '0 0 * * *'
+  workflow_dispatch:
 
-permissions:
-  contents: write # Allows saving the file
-  actions: write  # Allows triggering deploy workflow
+permissions: {}
+concurrency:
+  group: fetch-gaming-stats
+  cancel-in-progress: false
 
 jobs:
-  update-stats:
+  collect-nintendo:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: nintendo
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up Node
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
+          package-manager-cache: false
+      - name: Collect public Nintendo stats
+        id: collect
+        env:
+          NINTENDO_SESSION_TOKEN: ${{ secrets.NINTENDO_SESSION_TOKEN }}
+        run: |
+          node scripts/fetch-nintendo.js "$RUNNER_TEMP/nintendo.json"
+          if test -f "$RUNNER_TEMP/nintendo.json"; then echo 'ready=true' >> "$GITHUB_OUTPUT"; fi
+      - name: Upload sanitized games
+        id: upload
+        if: steps.collect.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nintendo-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/nintendo.json
+          if-no-files-found: error
+          retention-days: 1
 
+  update-stats:
+    needs: collect-nintendo
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Download sanitized games from this run
+        id: download
+        if: needs.collect-nintendo.outputs.artifact != ''
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nintendo-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/activity
       - name: Run Fetch Script
         env:
           STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
@@ -29,6 +75,7 @@ jobs:
           XBOX_XUID: ${{ secrets.XBOX_XUID }}
           RETRO_API_KEY: ${{ secrets.RETRO_API_KEY }}
           RETRO_USER: ${{ secrets.RETRO_USER }}
+          NINTENDO_IMPORT: ${{ steps.download.outcome == 'success' && format('{0}/activity/nintendo.json', runner.temp) || '' }}
         run: node scripts/fetch-stats.js
 
       - name: Commit, Push, and Deploy
@@ -37,18 +84,13 @@ jobs:
         run: |
           git config --global user.name 'kylehonke'
           git config --global user.email '135394003+kylehonke@users.noreply.github.com'
-          
-          # Stage the stats file
           git add public/stats.json
-          
-          # Check if stats file has any staged changes
+          if test -f public/nintendo-full-history.json; then git add public/nintendo-full-history.json; fi
+          if test -d public/assets/gaming/nintendo/titles; then git add public/assets/gaming/nintendo/titles; fi
           if ! git diff --staged --quiet; then
             git commit -m "[Auto] Refresh stats"
             git push
-            
-            # Trigger the deploy workflow explicitly
-            echo "Stats updated, triggering deployment..."
             gh workflow run deploy.yml --ref main
           else
-            echo "No changes to stats.json, skipping deployment."
+            echo "No changes to gaming stats, skipping deployment."
           fi

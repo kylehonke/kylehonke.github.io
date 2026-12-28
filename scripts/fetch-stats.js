@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { publishNintendo } from './publish-nintendo.js';
 import { fetchXboxStats } from './xbox-stats.js';
 
 const STEAM_KEY = process.env.STEAM_API_KEY;
@@ -149,16 +150,19 @@ async function main() {
     console.log('Fetching stats...');
     const existingStats = await readExistingStats();
 
-    const [steam, xbox, retro] = await Promise.all([
+    const [steam, xbox, retro, nintendo] = await Promise.all([
         fetchSteamStats(existingStats?.steam),
         fetchXboxStats(existingStats?.xbox),
         fetchRetroStats(),
+        // Archive and artwork changes must persist even when the two top-five lists stay the same.
+        publishNintendo(dirname(OUTPUT_FILE), process.env.NINTENDO_IMPORT, existingStats?.nintendo),
     ]);
 
     const data = {
         steam: steam ?? existingStats?.steam ?? null,
         xbox,
         retro: retro ?? existingStats?.retro ?? null,
+        nintendo,
         lastUpdated: new Date().toISOString(),
     };
 

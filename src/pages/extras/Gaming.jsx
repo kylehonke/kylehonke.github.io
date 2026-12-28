@@ -3,6 +3,7 @@ import { Clock, ExternalLink } from 'lucide-react';
 import PageIntro from '../../components/PageIntro';
 import MediaTile from '../../components/MediaTile';
 import ProfilePicture from '../../components/ProfilePicture';
+import NintendoActivity from '../../components/NintendoActivity';
 import XboxActivity from '../../components/XboxActivity';
 import AchievementRow from '../../components/AchievementRow';
 import StatFigure from '../../components/StatFigure';
@@ -92,6 +93,16 @@ const RetroCard = ({ retro }) => {
     );
 };
 
+const NintendoCard = ({ nintendo }) => {
+    if (!nintendo?.mostPlayed?.length && !nintendo?.recents?.length) return null;
+    return (
+        <StatCard title="nintendo" action={<span className="stat-tag">@groovy</span>}>
+            <ProfilePicture src="/assets/gaming/nintendo/groovy-nintendo-pfp-1.webp" alt="Nintendo profile picture" />
+            <NintendoActivity nintendo={nintendo} />
+        </StatCard>
+    );
+};
+
 const Gaming = () => {
     const [stats, setStats] = useState(null);
     const [failed, setFailed] = useState(false);
@@ -132,6 +143,7 @@ const Gaming = () => {
                         <SteamCard steam={stats.steam} />
                         <XboxCard xbox={stats.xbox} />
                         <RetroCard retro={stats.retro} />
+                        <NintendoCard nintendo={stats.nintendo} />
                     </div>
                 </div>
             ) : (
