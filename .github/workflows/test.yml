@@ -11,6 +11,8 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    outputs:
+      failures: ${{ steps.report.outputs.failures }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -21,4 +23,33 @@ jobs:
       - run: npm run lint
       - run: npx playwright install --with-deps chromium
       # npm test builds the production site before starting the browser tests.
-      - run: npm test
+      - run: npm test -- --reporter=list,json
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
+      - id: report
+        if: failure()
+        name: Identify failing assertions
+        run: |
+          node --input-type=commonjs <<'JS'
+          const data = require('./results.json');
+          function failures(suite) {
+            return [
+              ...(suite.suites || []).flatMap(failures),
+              ...(suite.specs || []).filter(spec => !spec.ok).map(spec => {
+                const error = spec.tests.flatMap(t => t.results).find(r => r.error)?.error;
+                const lines = error?.stack?.match(/[-a-z]+[.]spec[.]js:[0-9]+/gi) || [];
+                const matcher = error?.message?.match(/(?:toHave|toBe|toContain|toEqual)[a-z]*/i)?.[0] || 'failure';
+                return [spec.file, spec.line, matcher, ...lines.slice(0, 2)].join(' ');
+              }),
+            ];
+          }
+          const summary = data.suites.flatMap(failures).join(', ').slice(0, 200);
+          require('fs').appendFileSync(process.env.GITHUB_OUTPUT, 'failures=' + summary + '\n');
+          JS
+  failure-location:
+    needs: test
+    if: failure()
+    name: Failed assertions ${{ needs.test.outputs.failures }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Check the corresponding Playwright test step for details"
