@@ -68,7 +68,7 @@
     "gamertag": "grooovyKyle",
     "gamerscore": 33629,
     "gamerPictureUrl": "https://images-eds-ssl.xboxlive.com/image?url=wHwbXKif8cus8csoZ03RW_ES.ojiJijNBGRVUbTnZKvlHqqbdJfZWiFtiClZ7rrQjjuuYohkY47xC6xY_khj_OihSKAG0gHTcu.NaVyAbapFdweePsDhfMkHEkOM0vOtNbnwnZjOPhgkiGQRIiBi5a06VZkFM5b3DkXT1PlIN6OCqbtLSjBB2mjsaD4RP3uF&format=png",
-    "lastFetchedAt": "2026-12-27T05:02:12.691Z",
+    "lastFetchedAt": "2026-12-28T05:41:47.004Z",
     "fromCache": false,
     "mostPlayed": [
       {
@@ -218,5 +218,71 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-27T05:02:12.691Z"
+  "nintendo": {
+    "mostPlayed": [
+      {
+        "titleId": "0400486024DEC000",
+        "title": "The Legend of Zelda: Ocarina of Time",
+        "playtimeMinutes": 1929,
+        "icon": "/assets/gaming/nintendo/titles/0400486024DEC000.jpg"
+      },
+      {
+        "titleId": "0400DDB020648000",
+        "title": "Cyberpunk 2077: Ultimate Edition",
+        "playtimeMinutes": 1318,
+        "icon": "/assets/gaming/nintendo/titles/0400DDB020648000.jpg"
+      },
+      {
+        "titleId": "0400341027E14000",
+        "title": "Stellar Blade™ Complete Edition",
+        "playtimeMinutes": 179,
+        "icon": "/assets/gaming/nintendo/titles/0400341027E14000.jpg"
+      },
+      {
+        "titleId": "010075101EF84000",
+        "title": "Stray",
+        "playtimeMinutes": 162,
+        "icon": "/assets/gaming/nintendo/titles/010075101EF84000.jpg"
+      },
+      {
+        "titleId": "010056B015FE8000",
+        "title": "NieR:Automata The End of YoRHa Edition",
+        "playtimeMinutes": 88,
+        "icon": "/assets/gaming/nintendo/titles/010056B015FE8000.jpg"
+      }
+    ],
+    "recents": [
+      {
+        "titleId": "010056B015FE8000",
+        "title": "NieR:Automata The End of YoRHa Edition",
+        "lastPlayed": "2026-12-27",
+        "icon": "/assets/gaming/nintendo/titles/010056B015FE8000.jpg"
+      },
+      {
+        "titleId": "0400DDB020648000",
+        "title": "Cyberpunk 2077: Ultimate Edition",
+        "lastPlayed": "2026-12-26",
+        "icon": "/assets/gaming/nintendo/titles/0400DDB020648000.jpg"
+      },
+      {
+        "titleId": "0400486024DEC000",
+        "title": "The Legend of Zelda: Ocarina of Time",
+        "lastPlayed": "2026-12-25",
+        "icon": "/assets/gaming/nintendo/titles/0400486024DEC000.jpg"
+      },
+      {
+        "titleId": "010075101EF84000",
+        "title": "Stray",
+        "lastPlayed": "2026-12-25",
+        "icon": "/assets/gaming/nintendo/titles/010075101EF84000.jpg"
+      },
+      {
+        "titleId": "0400341027E14000",
+        "title": "Stellar Blade™ Complete Edition",
+        "lastPlayed": "2026-12-16",
+        "icon": "/assets/gaming/nintendo/titles/0400341027E14000.jpg"
+      }
+    ]
+  },
+  "lastUpdated": "2026-12-28T05:41:47.004Z"
 }

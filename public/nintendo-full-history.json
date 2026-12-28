@@ -1,4 +1,50 @@
 {
   "version": 1,
-  "games": []
+  "games": [
+    {
+      "titleId": "010056B015FE8000",
+      "title": "NieR:Automata The End of YoRHa Edition",
+      "playtimeMinutes": 88,
+      "lastPlayed": "2026-12-27",
+      "minutesByPlatform": {
+        "HAC": 88
+      }
+    },
+    {
+      "titleId": "0400DDB020648000",
+      "title": "Cyberpunk 2077: Ultimate Edition",
+      "playtimeMinutes": 1318,
+      "lastPlayed": "2026-12-26",
+      "minutesByPlatform": {
+        "BEE": 1318
+      }
+    },
+    {
+      "titleId": "0400486024DEC000",
+      "title": "The Legend of Zelda: Ocarina of Time",
+      "playtimeMinutes": 1929,
+      "lastPlayed": "2026-12-25",
+      "minutesByPlatform": {
+        "BEE": 1929
+      }
+    },
+    {
+      "titleId": "010075101EF84000",
+      "title": "Stray",
+      "playtimeMinutes": 162,
+      "lastPlayed": "2026-12-25",
+      "minutesByPlatform": {
+        "HAC": 162
+      }
+    },
+    {
+      "titleId": "0400341027E14000",
+      "title": "Stellar Blade™ Complete Edition",
+      "playtimeMinutes": 179,
+      "lastPlayed": "2026-12-16",
+      "minutesByPlatform": {
+        "BEE": 179
+      }
+    }
+  ]
 }
