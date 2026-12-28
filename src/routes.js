@@ -35,7 +35,7 @@ export const routes = [
     {
         path: '/extras/gaming',
         title: 'Gaming',
-        description: 'All-time favorite games plus live Steam, Xbox, and RetroAchievements stats from Kyle Honke.',
+        description: 'All-time favorite games plus live Steam, Xbox, RetroAchievements, and Nintendo stats from Kyle Honke.',
     },
     {
         path: '/extras/storm',
