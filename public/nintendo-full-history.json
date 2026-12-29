@@ -2,21 +2,21 @@
   "version": 1,
   "games": [
     {
+      "titleId": "0400DDB020648000",
+      "title": "Cyberpunk 2077: Ultimate Edition",
+      "playtimeMinutes": 1582,
+      "lastPlayed": "2026-12-28",
+      "minutesByPlatform": {
+        "BEE": 1582
+      }
+    },
+    {
       "titleId": "010056B015FE8000",
       "title": "NieR:Automata The End of YoRHa Edition",
       "playtimeMinutes": 88,
       "lastPlayed": "2026-12-27",
       "minutesByPlatform": {
         "HAC": 88
-      }
-    },
-    {
-      "titleId": "0400DDB020648000",
-      "title": "Cyberpunk 2077: Ultimate Edition",
-      "playtimeMinutes": 1318,
-      "lastPlayed": "2026-12-26",
-      "minutesByPlatform": {
-        "BEE": 1318
       }
     },
     {
