@@ -68,7 +68,7 @@
     "gamertag": "grooovyKyle",
     "gamerscore": 33629,
     "gamerPictureUrl": "https://images-eds-ssl.xboxlive.com/image?url=wHwbXKif8cus8csoZ03RW_ES.ojiJijNBGRVUbTnZKvlHqqbdJfZWiFtiClZ7rrQjjuuYohkY47xC6xY_khj_OihSKAG0gHTcu.NaVyAbapFdweePsDhfMkHEkOM0vOtNbnwnZjOPhgkiGQRIiBi5a06VZkFM5b3DkXT1PlIN6OCqbtLSjBB2mjsaD4RP3uF&format=png",
-    "lastFetchedAt": "2026-12-29T06:35:57.875Z",
+    "lastFetchedAt": "2026-12-30T05:41:52.102Z",
     "fromCache": false,
     "mostPlayed": [
       {
@@ -221,16 +221,16 @@
   "nintendo": {
     "mostPlayed": [
       {
+        "titleId": "0400DDB020648000",
+        "title": "Cyberpunk 2077: Ultimate Edition",
+        "playtimeMinutes": 2082,
+        "icon": "/assets/gaming/nintendo/titles/0400DDB020648000.jpg"
+      },
+      {
         "titleId": "0400486024DEC000",
         "title": "The Legend of Zelda: Ocarina of Time",
         "playtimeMinutes": 1929,
         "icon": "/assets/gaming/nintendo/titles/0400486024DEC000.jpg"
-      },
-      {
-        "titleId": "0400DDB020648000",
-        "title": "Cyberpunk 2077: Ultimate Edition",
-        "playtimeMinutes": 1582,
-        "icon": "/assets/gaming/nintendo/titles/0400DDB020648000.jpg"
       },
       {
         "titleId": "0400341027E14000",
@@ -255,7 +255,7 @@
       {
         "titleId": "0400DDB020648000",
         "title": "Cyberpunk 2077: Ultimate Edition",
-        "lastPlayed": "2026-12-28",
+        "lastPlayed": "2026-12-29",
         "icon": "/assets/gaming/nintendo/titles/0400DDB020648000.jpg"
       },
       {
@@ -284,5 +284,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-29T06:35:57.875Z"
+  "lastUpdated": "2026-12-30T05:41:52.102Z"
 }
