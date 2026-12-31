@@ -21,7 +21,7 @@ The [Gaming card](docs/nintendo-activity.png) shows up to five Switch and Switch
 
 ### Refresh and recovery
 
-Only the read-only collection job receives the Nintendo session. It passes a sanitized list through a one-day workflow artifact. Review changes to collector code and workflows before merging. The publisher caches approved public cover art, updates the full archive, and puts only the card lists in `public/stats.json`. A change outside the top five still triggers a deployment.
+Only the read-only collection job receives the Nintendo session. It passes a sanitized list through a one-day workflow artifact. Review changes to collector code and workflows before merging. The publisher caches approved public cover art, updates the full archive, and writes both lists and total minutes across all archived titles to `public/stats.json`. The total never decreases, and the card rounds it up to whole hours. A change outside the top five still triggers a deployment.
 
 - The archive retains the highest minutes per title and platform. For a title ID on multiple systems, the largest total is used until independent counters can be confirmed. Recents use the actual play date in America/Chicago. The archive order preserves same-day recency without publishing timestamps.
 - Missing credentials or a failed import leave prior results available. Until the first import, Gaming shows the original three platforms. If authorization expires, repeat the save step. Delete the environment secret to stop collection.

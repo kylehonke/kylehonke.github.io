@@ -167,6 +167,7 @@
 }
 
 .gaming-stats {
+    container-type: inline-size;
     width: 100%;
     margin-bottom: 5rem;
     max-width: 1000px;
@@ -267,6 +268,10 @@
     overflow-wrap: anywhere;
 }
 
+.stat-card > .stat-figure {
+    margin-bottom: 2rem;
+}
+
 .stat-figure p {
     margin: 0;
     font-size: 2.5rem;
@@ -358,23 +363,33 @@
 }
 
 .profile-picture {
+    /* Steam frames use a 224-square canvas around a 184-square avatar. */
+    --avatar-size: 5.5rem;
+    --frame-size: calc(var(--avatar-size) * 28 / 23);
     display: flex;
     justify-content: center;
     margin-bottom: 1.5rem;
+}
+
+/* Reserve frame space when two 18.75rem cards and the 3rem gap fit. */
+@container (min-width: 40.5rem) {
+    .stats-grid:has(.profile-picture-stage--framed) .profile-picture {
+        min-height: var(--frame-size);
+        align-items: center;
+    }
 }
 
 .profile-picture-stage {
     position: relative;
     display: grid;
     place-items: center;
-    width: 5.5rem;
+    width: var(--avatar-size);
     max-width: 100%;
     aspect-ratio: 1;
 }
 
-/* Steam frames use a 224-square canvas around a 184-square avatar. */
 .profile-picture-stage--framed {
-    width: calc(5.5rem * 28 / 23);
+    width: var(--frame-size);
 }
 
 .profile-picture-image {
@@ -408,10 +423,6 @@
     height: 100%;
     object-fit: contain;
     pointer-events: none;
-}
-
-.xbox-gamerscore {
-    margin-bottom: 2rem;
 }
 
 .xbox-scope {

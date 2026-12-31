@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { isTitleArt, mergeHistory, rankGames, validateHistory, validateImport } from './nintendo-stats.js';
+import { isTitleArt, mergeHistory, rankGames, totalPlaytimeMinutes, validateHistory, validateImport } from './nintendo-stats.js';
 
 const artDirectory = 'assets/gaming/nintendo/titles';
 const maxBytes = 2 * 1024 * 1024;
@@ -68,6 +68,7 @@ export async function publishNintendo(root, input, cached) {
         const previous = validateHistory(JSON.parse(await readFile(path, 'utf8')));
         const rows = await loadImport(input);
         const history = mergeHistory(previous, rows);
+        const minutes = totalPlaytimeMinutes(history, cached?.totalPlaytimeMinutes);
         if (JSON.stringify(previous) !== JSON.stringify(history)) {
             await replaceFile(path, JSON.stringify(history, null, 2) + '\n');
             console.log('Updated Nintendo history.');
@@ -91,7 +92,7 @@ export async function publishNintendo(root, input, cached) {
             }
         }));
         for (const game of displayed) game.icon = icons.get(game.titleId) ?? null;
-        return card;
+        return { ...card, totalPlaytimeMinutes: minutes };
     } catch {
         console.warn('::warning::Cannot update Nintendo history. Check the committed archive and restore it from Git if damaged.');
         return cached;

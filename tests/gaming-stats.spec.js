@@ -1,5 +1,5 @@
 import { test, expect } from 'playwright/test';
-import { mergeHistory, normalizeHistory, rankGames, validateImport } from '../scripts/nintendo-stats.js';
+import { mergeHistory, normalizeHistory, rankGames, totalPlaytimeMinutes, validateImport } from '../scripts/nintendo-stats.js';
 import { newLogin, exchangeCallback } from '../scripts/setup-nintendo.js';
 import { execFile } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
@@ -299,22 +299,44 @@ test('merging retains omitted games, zeroes and independent fields without doubl
         playtimeMinutes: 95, lastPlayed: '2026-12-29' });
     expect(mergeHistory(merged, rows)).toEqual(merged);
     expect(mergeHistory(merged, [])).toEqual(merged);
+    expect(totalPlaytimeMinutes(merged)).toBe(215); // 95 across both systems, plus 120 on CTR.
     expect(rankGames(merged).mostPlayed.map(g => g.playtimeMinutes)).toEqual([95, 0]);
     expect(rankGames(merged).recents.map(g => g.title)).toEqual(['Updated', 'Title 4']);
 });
 
-test('an off-card update persists in history while both top fives and stats.json remain identical', async () => {
+test('an off-card update raises the Nintendo total without changing either top five', async () => {
     const rows = importedGames(...Array.from({ length: 12 }, (_, i) => game(i + 1)));
     const first = await runStats({ imported: rows });
+    expect(first.stats.nintendo.totalPlaytimeMinutes).toBe(4680);
     expect(first.stats.nintendo.mostPlayed.map(g => g.title)).toEqual([12, 11, 10, 9, 8].map(n => 'Title ' + n));
     expect(first.stats.nintendo.recents.map(g => g.title)).toEqual([1, 2, 3, 4, 5].map(n => 'Title ' + n));
     const update = importedGames(game(6, { totalPlayedMinutes: 380 }));
     const next = await runStats({ previous: first.stats, history: first.history, imported: update });
     expect(next.history.games).toHaveLength(12);
     expect(next.history.games.find(g => g.titleId === titleId(6)).playtimeMinutes).toBe(380);
-    expect(next.stats).toEqual(first.stats);
-    const recovered = await runStats({ history: next.history });
-    expect(recovered.stats.nintendo).toEqual(first.stats.nintendo);
+    expect(next.stats.nintendo).toEqual({ ...first.stats.nintendo, totalPlaytimeMinutes: 4700 });
+    const recovered = await runStats({ history: next.history, twice: true });
+    expect(recovered.stats.nintendo).toEqual(next.stats.nintendo);
+    expect(recovered.modifiedAt).toBe('2000-01-01T00:00:00.000Z');
+});
+
+test('a shortened archive or unknown minutes cannot lower the published Nintendo total', async () => {
+    const first = await runStats({ imported: importedGames(game(1), game(2)) });
+    const shortened = await runStats({ previous: first.stats, imported: importedGames(game(1)) });
+    expect(shortened.stats.nintendo.mostPlayed).toHaveLength(1);
+    expect(shortened.stats.nintendo.totalPlaytimeMinutes).toBe(180);
+    const unknown = importedGames(game(1, { totalPlayedMinutes: null }));
+    const recent = await runStats({ previous: shortened.stats, imported: unknown });
+    expect(recent.stats.nintendo.totalPlaytimeMinutes).toBe(180);
+});
+
+test('Nintendo distinguishes unknown minutes from zero and ignores invalid cached totals', () => {
+    const unknown = mergeHistory(emptyHistory, importedGames(game(1, { totalPlayedMinutes: null })));
+    expect(totalPlaytimeMinutes(unknown)).toBeNull();
+    const zero = mergeHistory(unknown, importedGames(game(1, { totalPlayedMinutes: 0 })));
+    for (const cached of [undefined, -1, 1.5, '90', Number.MAX_SAFE_INTEGER + 1]) {
+        expect(totalPlaytimeMinutes(zero, cached)).toBe(0);
+    }
 });
 
 test('invalid archives and untrusted artifacts cannot replace saved Nintendo stats', async () => {
@@ -324,6 +346,10 @@ test('invalid archives and untrusted artifacts cannot replace saved Nintendo sta
     const fallback = await runStats({ history: broken, previous: first.stats, imported: importedGames(game(2)) });
     expect(fallback.history).toEqual(broken);
     expect(fallback.stats.nintendo).toEqual(first.stats.nintendo);
+    const overflow = await runStats({ history: first.history, previous: first.stats,
+        imported: importedGames(game(2, { totalPlayedMinutes: Number.MAX_SAFE_INTEGER })) });
+    expect(overflow.history).toEqual(first.history);
+    expect(overflow.stats.nintendo).toEqual(first.stats.nintendo);
     for (const fields of [{ titleId: '../escape' }, { imageUrl: titleArt + '?private' }, { accountId: 'private' },
         { platform: '__proto__' }, { lastPlayed: '2026-02-30' }, { playtimeMinutes: -5 }]) {
         expect(() => validateImport([{ ...rows[0], ...fields }])).toThrow();
