@@ -68,7 +68,7 @@
     "gamertag": "grooovyKyle",
     "gamerscore": 33629,
     "gamerPictureUrl": "https://images-eds-ssl.xboxlive.com/image?url=wHwbXKif8cus8csoZ03RW_ES.ojiJijNBGRVUbTnZKvlHqqbdJfZWiFtiClZ7rrQjjuuYohkY47xC6xY_khj_OihSKAG0gHTcu.NaVyAbapFdweePsDhfMkHEkOM0vOtNbnwnZjOPhgkiGQRIiBi5a06VZkFM5b3DkXT1PlIN6OCqbtLSjBB2mjsaD4RP3uF&format=png",
-    "lastFetchedAt": "2026-12-30T05:41:52.102Z",
+    "lastFetchedAt": "2026-12-31T05:43:45.391Z",
     "fromCache": false,
     "mostPlayed": [
       {
@@ -223,13 +223,13 @@
       {
         "titleId": "0400DDB020648000",
         "title": "Cyberpunk 2077: Ultimate Edition",
-        "playtimeMinutes": 2082,
+        "playtimeMinutes": 2126,
         "icon": "/assets/gaming/nintendo/titles/0400DDB020648000.jpg"
       },
       {
         "titleId": "0400486024DEC000",
         "title": "The Legend of Zelda: Ocarina of Time",
-        "playtimeMinutes": 1929,
+        "playtimeMinutes": 1934,
         "icon": "/assets/gaming/nintendo/titles/0400486024DEC000.jpg"
       },
       {
@@ -255,20 +255,20 @@
       {
         "titleId": "0400DDB020648000",
         "title": "Cyberpunk 2077: Ultimate Edition",
-        "lastPlayed": "2026-12-29",
+        "lastPlayed": "2026-12-30",
         "icon": "/assets/gaming/nintendo/titles/0400DDB020648000.jpg"
+      },
+      {
+        "titleId": "0400486024DEC000",
+        "title": "The Legend of Zelda: Ocarina of Time",
+        "lastPlayed": "2026-12-29",
+        "icon": "/assets/gaming/nintendo/titles/0400486024DEC000.jpg"
       },
       {
         "titleId": "010056B015FE8000",
         "title": "NieR:Automata The End of YoRHa Edition",
         "lastPlayed": "2026-12-27",
         "icon": "/assets/gaming/nintendo/titles/010056B015FE8000.jpg"
-      },
-      {
-        "titleId": "0400486024DEC000",
-        "title": "The Legend of Zelda: Ocarina of Time",
-        "lastPlayed": "2026-12-25",
-        "icon": "/assets/gaming/nintendo/titles/0400486024DEC000.jpg"
       },
       {
         "titleId": "010075101EF84000",
@@ -284,5 +284,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-30T05:41:52.102Z"
+  "lastUpdated": "2026-12-31T05:43:45.391Z"
 }

@@ -4,10 +4,19 @@
     {
       "titleId": "0400DDB020648000",
       "title": "Cyberpunk 2077: Ultimate Edition",
-      "playtimeMinutes": 2082,
+      "playtimeMinutes": 2126,
+      "lastPlayed": "2026-12-30",
+      "minutesByPlatform": {
+        "BEE": 2126
+      }
+    },
+    {
+      "titleId": "0400486024DEC000",
+      "title": "The Legend of Zelda: Ocarina of Time",
+      "playtimeMinutes": 1934,
       "lastPlayed": "2026-12-29",
       "minutesByPlatform": {
-        "BEE": 2082
+        "BEE": 1934
       }
     },
     {
@@ -17,15 +26,6 @@
       "lastPlayed": "2026-12-27",
       "minutesByPlatform": {
         "HAC": 88
-      }
-    },
-    {
-      "titleId": "0400486024DEC000",
-      "title": "The Legend of Zelda: Ocarina of Time",
-      "playtimeMinutes": 1929,
-      "lastPlayed": "2026-12-25",
-      "minutesByPlatform": {
-        "BEE": 1929
       }
     },
     {
