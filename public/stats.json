@@ -68,7 +68,7 @@
     "gamertag": "grooovyKyle",
     "gamerscore": 33629,
     "gamerPictureUrl": "https://images-eds-ssl.xboxlive.com/image?url=wHwbXKif8cus8csoZ03RW_ES.ojiJijNBGRVUbTnZKvlHqqbdJfZWiFtiClZ7rrQjjuuYohkY47xC6xY_khj_OihSKAG0gHTcu.NaVyAbapFdweePsDhfMkHEkOM0vOtNbnwnZjOPhgkiGQRIiBi5a06VZkFM5b3DkXT1PlIN6OCqbtLSjBB2mjsaD4RP3uF&format=png",
-    "lastFetchedAt": "2026-12-31T05:43:45.391Z",
+    "lastFetchedAt": "2027-01-01T06:01:47.486Z",
     "fromCache": false,
     "mostPlayed": [
       {
@@ -223,7 +223,7 @@
       {
         "titleId": "0400DDB020648000",
         "title": "Cyberpunk 2077: Ultimate Edition",
-        "playtimeMinutes": 2126,
+        "playtimeMinutes": 2225,
         "icon": "/assets/gaming/nintendo/titles/0400DDB020648000.jpg"
       },
       {
@@ -255,7 +255,7 @@
       {
         "titleId": "0400DDB020648000",
         "title": "Cyberpunk 2077: Ultimate Edition",
-        "lastPlayed": "2026-12-30",
+        "lastPlayed": "2026-12-31",
         "icon": "/assets/gaming/nintendo/titles/0400DDB020648000.jpg"
       },
       {
@@ -283,7 +283,7 @@
         "icon": "/assets/gaming/nintendo/titles/0400341027E14000.jpg"
       }
     ],
-    "totalPlaytimeMinutes": 3676
+    "totalPlaytimeMinutes": 4588
   },
-  "lastUpdated": "2026-12-31T05:43:45.391Z"
+  "lastUpdated": "2027-01-01T06:01:47.486Z"
 }
