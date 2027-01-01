@@ -3,7 +3,6 @@
 .experience-section + .experience-section { --fade-delay: 200ms; margin-top: 1.8rem; }
 .experience-section h2 { font-size: 1.45rem; letter-spacing: -.035em; line-height: 1.2; margin: 0 0 .65rem .2rem; }
 .experience-sheet { background: #fff8fa; border: 1px solid #fff0f4; border-radius: 12px; padding: 0 1.35rem; }
-.experience-entry { scroll-margin-top: 7rem; }
 .experience-entry + .experience-entry { border-top: 1px solid #e6d9df; }
 .experience-top {
     list-style: none;
@@ -89,10 +88,6 @@ summary.experience-top { cursor: pointer; position: relative; isolation: isolate
     .experience-dates { font-size: .86rem; }
     .experience-org { font-size: .85rem; }
     .experience-overlap-group li { display: grid; }
-}
-@media (max-width: 480px) {
-    .experience-page { padding-top: 7.5rem; }
-    .experience-entry { scroll-margin-top: 7rem; }
 }
 @media (pointer: coarse) {
     .role-link, .experience-links a { display: inline-flex; align-items: center; min-height: 44px; }
