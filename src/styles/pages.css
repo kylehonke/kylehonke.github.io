@@ -1,6 +1,6 @@
 /* ===== Home ===== */
 /* dvh keeps mobile browser chrome from pushing the footer below the fold */
-.app-container:has(.home-container) {
+.app-container:has(.home-container, .extras-page) {
     min-height: 100dvh;
 }
 
@@ -79,16 +79,17 @@
 
 /* ===== Projects ===== */
 .projects-list {
+    --project-gap: clamp(2.5rem, 9vw - 2rem, 6rem);
     display: flex;
     flex-direction: column;
-    gap: 6rem;
-    margin: 0 0 6rem;
+    gap: var(--project-gap);
+    margin: 0 0 var(--project-gap);
     padding: 0;
 }
 
-/* Alternate cards left/right, each taking half the row minus half the 4rem gutter */
+/* Keep the alternating edges until a readable card fills the entire row. */
 .projects-list > li {
-    width: calc(50% - 2rem);
+    width: min(100%, max(32rem, 50% - 2rem));
     align-self: flex-start;
 }
 
@@ -98,7 +99,7 @@
 
 .fun-projects-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
     gap: 3rem;
     margin: 0;
     padding: 0;
@@ -106,7 +107,8 @@
 
 /* ===== Extras ===== */
 .extras-page {
-    min-height: 60vh;
+    flex: 1;
+    padding-block: 1rem;
 }
 
 .extras-list {
@@ -137,7 +139,7 @@
     gap: 1.5rem;
     padding: 1.5rem;
     border-bottom: 1px solid var(--gray-300);
-    transition: padding 0.3s ease, background-color 0.3s ease;
+    transition: padding-left 0.3s ease, background-color 0.3s ease;
     animation:
         extras-fade 0.3s cubic-bezier(0.25, 0.1, 0.35, 1) var(--fade-delay, 0s) both,
         extras-slide 0.42s linear(0, 0.092, 0.299, 0.539, 0.759, 0.93, 1.043, 1.102, 1.12, 1.111, 1.086, 1.057, 1.031, 1.01, 0.996, 0.988, 0.986, 0.987, 0.989, 0.993, 1) var(--fade-delay, 0s) both;
@@ -676,22 +678,24 @@
 
 /* ===== Responsive ===== */
 @media (max-width: 768px) {
-    .projects-list {
-        gap: 8rem;
-        margin-bottom: 8rem;
-    }
-
-    .projects-list > li {
-        width: 100%;
-    }
-
     .home-title {
         font-size: 2.5rem;
     }
 }
 
-/* Landscape phones: compact the home page so it still fits one screen */
+/* Keep the list in normal flow so larger text and short windows can still scroll. */
+@media (max-height: 740px) {
+    .extras-list { gap: 1rem; }
+    .extras-item { padding-block: 1rem; }
+    .app-container:has(.extras-page) .site-footer { padding-block: 1rem; }
+}
+
 @media (max-height: 500px) {
+    .extras-page { padding-block: .5rem; }
+    .extras-list { gap: .25rem; }
+    .extras-item { padding-block: .25rem; }
+    .app-container:has(.extras-page) .site-footer { padding-block: 0; }
+
     .home-title {
         font-size: 2.5rem;
         margin-top: 0;

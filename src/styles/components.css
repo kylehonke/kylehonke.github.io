@@ -68,7 +68,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 2rem;
+    padding: clamp(1.25rem, 4vw, 2rem);
     background: white;
     border-radius: 4px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
@@ -87,10 +87,14 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 1rem;
     margin-bottom: 1rem;
 }
 
 .project-card-title {
+    margin: 0;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
     font-size: 1.4rem;
     font-weight: 600;
     color: var(--gray-800);
@@ -106,6 +110,7 @@
 }
 
 .project-card-description {
+    margin: 0;
     color: var(--gray-600);
     line-height: 1.7;
     font-size: 1rem;

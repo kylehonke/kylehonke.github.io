@@ -218,6 +218,13 @@ test('mobile navigation reaches Experience, fits the viewport and supports histo
     await expect(disclosure).toHaveCount(0);
     await page.goForward();
     await expect(disclosure).toBeVisible();
+
+    // Keep this with mobile navigation coverage. A partially covered link can still pass a center click.
+    await nav.locator('a[href="/extras"]').click();
+    const firstExtra = page.getByRole('navigation', { name: 'Extras' }).getByRole('link').first();
+    await expect(firstExtra).toBeVisible();
+    const header = await nav.boundingBox();
+    expect((await firstExtra.boundingBox()).y).toBeGreaterThanOrEqual(header.y + header.height);
 });
 
 test('the resume PDF is available by direct URL', async ({ request }) => {
