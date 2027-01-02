@@ -42,6 +42,11 @@
         "icon": "https://media.steampowered.com/steamcommunity/public/images/apps/620/25a5a16b2423bf7487ac5340b5b0948cef48c5f8.jpg"
       },
       {
+        "name": "Cyberpunk 2077",
+        "playtime_forever": 398,
+        "icon": "https://media.steampowered.com/steamcommunity/public/images/apps/1091500/6897c3848f3e0350d512f59d5bae174a1e3739f9.jpg"
+      },
+      {
         "name": "Marvel Rivals",
         "playtime_forever": 391,
         "icon": "https://media.steampowered.com/steamcommunity/public/images/apps/2767030/839b4712925b95702ca56e0c4d399adf54f4d617.jpg"
@@ -55,20 +60,15 @@
         "name": "Halo Infinite",
         "playtime_forever": 354,
         "icon": "https://media.steampowered.com/steamcommunity/public/images/apps/1240440/ec684b943169d675439f6cdf64fa2f2aa90d9821.jpg"
-      },
-      {
-        "name": "Unturned",
-        "playtime_forever": 330,
-        "icon": "https://media.steampowered.com/steamcommunity/public/images/apps/304930/e18009fb628b35953826efe47dc3be556b689f4c.jpg"
       }
     ],
-    "lastPlayed": "ARC Raiders"
+    "lastPlayed": "Cyberpunk 2077"
   },
   "xbox": {
     "gamertag": "grooovyKyle",
     "gamerscore": 33629,
     "gamerPictureUrl": "https://images-eds-ssl.xboxlive.com/image?url=wHwbXKif8cus8csoZ03RW_ES.ojiJijNBGRVUbTnZKvlHqqbdJfZWiFtiClZ7rrQjjuuYohkY47xC6xY_khj_OihSKAG0gHTcu.NaVyAbapFdweePsDhfMkHEkOM0vOtNbnwnZjOPhgkiGQRIiBi5a06VZkFM5b3DkXT1PlIN6OCqbtLSjBB2mjsaD4RP3uF&format=png",
-    "lastFetchedAt": "2027-01-01T06:01:47.486Z",
+    "lastFetchedAt": "2027-01-02T05:32:44.134Z",
     "fromCache": false,
     "mostPlayed": [
       {
@@ -285,5 +285,5 @@
     ],
     "totalPlaytimeMinutes": 4588
   },
-  "lastUpdated": "2027-01-01T06:01:47.486Z"
+  "lastUpdated": "2027-01-02T05:32:44.134Z"
 }
